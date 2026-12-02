@@ -199,6 +199,15 @@ h1,h2,h3{text-wrap:balance;margin:0}
 
 /* 아이디어 카드 */
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:16px 20px 10px 26px;border-radius:20px;background:var(--panel);border:2px solid var(--hair);overflow:hidden}
+.lcard::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:6px;border-radius:0 4px 4px 0;background:var(--bc,var(--selected))}
+.lcard .lop{font-size:14px;line-height:20px;color:var(--muted);font-weight:600}
+.lcard .lttl{font-size:18px;line-height:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.lcard .btn{margin:6px 0 0 -12px}
+.lcard.sel{border-color:var(--selected);background:var(--selected-soft)}
+.canvas.logmode .pclose{display:inline-grid}
+.canvas.logmode .pcard{margin-top:40px}
+.pcard .tags{display:flex;gap:6px;flex-wrap:wrap}
 .card{border-radius:var(--r-card);padding:20px var(--card-inset) var(--card-inset);background:var(--panel);display:flex;flex-direction:column;gap:14px;min-width:0;position:relative;
   border:1px solid var(--hair);box-shadow:0 1px 2px rgba(33,55,70,.05);transition:box-shadow .15s}
 .card:hover{box-shadow:var(--shadow)}
@@ -398,7 +407,6 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
   <button class="btn text" id="saveIdeaBtn">＋ 기존 아이디어 저장</button>
   <section class="dsect"><h3>기존 채팅</h3><ul class="list" id="chatList"></ul></section>
   <section class="dsect"><h3>아이디어 폴더</h3><div class="folder" id="folder"></div></section>
-  <section class="dsect"><h3>아이디어 가지</h3><ul class="tree" id="branchTree"></ul></section>
   <div class="dfoot">
     <div class="status"><span class="dot" id="modeDot"></span><span id="statusText">준비됨</span></div>
     <div class="dfoot-acts"><button class="btn text" id="modeBtn" title="응답 방식 전환"></button><button class="btn text" id="jsonBtn">응답 JSON ↓</button></div>
@@ -811,7 +819,7 @@ function render(){
   // 01 마인드맵 ↔ 02 아이디어 선택(오른쪽 패널)
   const sel = c.selectedId && idea(c.selectedId);
   if (!sel) panelOpen = false;
-  const showPanel = !inSettings && view === "map" && panelOpen && !!sel;
+  const showPanel = !inSettings && panelOpen && !!sel;
   $("#canvas").classList.toggle("has-panel", showPanel);
   $("#canvas").classList.toggle("logmode", view === "log");
   $("#topbar").classList.toggle("flat", !inSettings && view === "map" && !showPanel);
@@ -822,21 +830,30 @@ function render(){
   renderTools(c); renderDrawer(c); renderMode();
 }
 function renderPanel(c, i){
-  const busy = !!pending, inMix = c.mixIds.includes(i.id), f = i.recipe;
+  const busy = !!pending, inMix = c.mixIds.includes(i.id), f = i.recipe, log = view === "log";
+  const dis = busy ? "disabled" : "";
+  // 채팅 기록: 카드의 ‘자세히 보기’로 열리며 상세 정보와 디벨롭·구체화·융합에 담기를 보여 준다
+  const details = log ? `
+      ${f.tags.length ? `<div class="tags">${f.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
+      ${(f.time||f.audience||f.difficulty) ? `<div class="facts">${f.time?`<span>예상 <b>${esc(f.time)}</b></span>`:""}${f.audience?`<span>대상 <b>${esc(f.audience)}</b></span>`:""}${f.difficulty?`<span>난이도 <b>${esc(f.difficulty)}</b></span>`:""}</div>` : ""}` : "";
+  const acts = log ? `
+      <button class="btn" data-act="develop" data-id="${i.id}" ${dis}>디벨롭</button>
+      <button class="btn" data-act="concretize" data-id="${i.id}" ${dis}>아이디어 구체화</button>
+      <button class="btn hair" data-act="mixadd" data-id="${i.id}" aria-pressed="${inMix}" ${dis}>${inMix ? "융합에 담김" : "융합에 담기"} (${c.mixIds.length}/2)</button>` : `
+      <button class="btn" data-act="develop" data-id="${i.id}" ${dis}>디벨롭</button>
+      <button class="btn" data-act="concretize" data-id="${i.id}" ${dis}>아이디어 구체화</button>
+      <button class="btn hair" data-act="mixrun" data-id="${i.id}" aria-pressed="${inMix}" ${dis} title="${inMix ? "이 안을 융합 재료에서 빼려면 다시 누르세요" : "이 안을 융합 재료로 담아요. 두 안이 모이면 바로 합쳐요"}">아이디어 융합 (${c.mixIds.length}/2)</button>
+      <button class="btn" data-act="branch" ${dis}>가지 치기</button>
+      <button class="btn" data-act="reverse" ${dis}>반대 관점으로 제안</button>`;
   $("#panel").innerHTML = `
     <button class="iconbtn pclose" data-act="closepanel" aria-label="패널 닫기">${ICON_CLOSE}</button>
     <div class="pcard">
       <div class="badges"><span class="badge">${esc(i.category)}</span>${i.hidden ? '<span class="badge">접힘</span>' : ""}</div>
-      <button class="ptitle" data-act="detail" data-id="${i.id}" title="자세히 보기: 원문·검증 기준·인용 자료">${esc(i.title)}</button>
+      <button class="ptitle" data-act="detail" data-id="${i.id}" title="원문·검증 기준·인용 자료 보기">${esc(i.title)}</button>
       ${i.concept ? `<p class="pdesc">${esc(i.concept)}</p>` : ""}
-      ${f.userFlow.length ? `<div class="pflow"><ol class="flow" aria-label="유저플로우">${f.userFlow.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>` : ""}
+      ${f.userFlow.length ? `<div class="pflow"><ol class="flow" aria-label="유저플로우">${f.userFlow.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>` : ""}${details}
     </div>
-    <div class="pacts">
-      <button class="btn" data-act="develop" data-id="${i.id}" ${busy?"disabled":""}>디벨롭</button>
-      <button class="btn" data-act="concretize" data-id="${i.id}" ${busy?"disabled":""}>아이디어 구체화</button>
-      <button class="btn hair" data-act="mixrun" data-id="${i.id}" aria-pressed="${inMix}" ${busy?"disabled":""} title="${inMix ? "이 안을 융합 재료에서 빼려면 다시 누르세요" : "이 안을 융합 재료로 담아요. 두 안이 모이면 바로 합쳐요"}">아이디어 융합 (${c.mixIds.length}/2)</button>
-      <button class="btn" data-act="branch" ${busy?"disabled":""}>가지 치기</button>
-      <button class="btn" data-act="reverse" ${busy?"disabled":""}>반대 관점으로 제안</button>
+    <div class="pacts">${acts}
     </div>`;
 }
 function branchColorMap(c){
@@ -844,22 +861,14 @@ function branchColorMap(c){
   ideas.forEach(i => { const p = i.parentId && S.ideas[i.parentId] && S.ideas[i.parentId].chatId === c.id ? i.parentId : null; map[i.id] = p && map[p] !== undefined ? map[p] : (k++ % 5); });
   return map;
 }
+/* 채팅 기록의 카드는 마인드맵 노드처럼 단순하게: 색 막대 + 작업 이름 + 제목. 자세한 내용은 오른쪽 패널에서 */
 function cardHTML(i, colors, c){
-  const sel = c.selectedId === i.id, inMix = c.mixIds.includes(i.id);
-  const f = i.recipe;
-  return `<article class="card${sel?" sel":""}${["manual","mix"].includes(i.operation)?" creative":""}" style="--bc:${BRANCH_COLORS[colors[i.id] ?? 0]}" aria-label="${esc(i.title)}">
-    <div class="meta-top"><span class="chip op">${esc(OP_LABEL[i.operation]||i.operation)}</span><span class="chip">${esc(i.category)}</span>${sel?'<span class="chip base">기준</span>':""}</div>
-    <button class="ttl" data-act="select" data-id="${i.id}" aria-pressed="${sel}" title="이 카드를 기준 아이디어로 선택">${esc(i.title)}</button>
-    <dl class="sum"><dt>핵심</dt><dd>${esc(i.summary[0])}</dd><dt>실행 방식</dt><dd>${esc(i.summary[1])}</dd><dt>검증 기준</dt><dd>${esc(i.summary[2])}</dd></dl>
-    ${f.userFlow.length ? `<div><div class="lbl">유저플로우</div><ol class="flow">${f.userFlow.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div>` : ""}
-    ${f.tags.length ? `<div class="tags">${f.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
-    ${(f.time||f.audience||f.difficulty) ? `<div class="facts">${f.time?`<span>예상 <b>${esc(f.time)}</b></span>`:""}${f.audience?`<span>대상 <b>${esc(f.audience)}</b></span>`:""}${f.difficulty?`<span>난이도 <b>${esc(f.difficulty)}</b></span>`:""}</div>` : ""}
-    <div class="cardacts">
-      <button class="btn sm" data-act="develop" data-id="${i.id}">디벨롭</button>
-      <button class="btn sm" data-act="concretize" data-id="${i.id}">아이디어 구체화</button>
-      <button class="btn sm" data-act="mixadd" data-id="${i.id}" aria-pressed="${inMix}">${inMix?"융합에 담김":"융합에 담기"}</button>
-      <button class="btn sm ghost" data-act="detail" data-id="${i.id}">자세히 보기</button>
-    </div></article>`;
+  const on = panelOpen && c.selectedId === i.id;
+  return `<article class="lcard${on?" sel":""}" style="--bc:${BRANCH_COLORS[colors[i.id] ?? 0]}" aria-label="${esc(i.title)}">
+    <div class="lop">${esc(OP_LABEL[i.operation]||i.operation)}${c.mixIds.includes(i.id)?" · 융합 재료":""}</div>
+    <div class="lttl">${esc(i.title)}</div>
+    <button class="btn text sm" data-act="logpanel" data-id="${i.id}" aria-pressed="${on}">자세히 보기</button>
+  </article>`;
 }
 function msgHTML(m, c, colors){
   if (m.role === "user") return `<div class="msg user"><div class="bubble">${esc(m.text)}</div></div>`;
@@ -871,7 +880,7 @@ function msgHTML(m, c, colors){
     ${m.sources && m.sources.length ? `<div class="sources"><b>인용 자료</b>${m.sources.map(s=>`<span><span class="mono">${esc(s.id)}</span> ${esc(s.title)} · ${esc(s.excerpt)}</span>`).join("")}</div>` : ""}
     ${m.refNote ? `<div class="note">${esc(m.refNote)}</div>` : ""}
     ${vis.length ? `<div class="cards">${vis.map(i => cardHTML(i, colors, c)).join("")}</div>` : ""}
-    ${hid ? `<div class="folded">이전 단계로 돌아가며 접은 후보 ${hid}개. 왼쪽 메뉴의 ‘아이디어 가지’나 마인드맵의 점선 노드에서 다시 열 수 있어요.</div>` : ""}
+    ${hid ? `<div class="folded">이전 단계로 돌아가며 접은 후보 ${hid}개. 마인드맵의 점선 노드에서 다시 열 수 있어요.</div>` : ""}
   </div>`;
 }
 function pendingHTML(){
@@ -1024,10 +1033,6 @@ function renderDrawer(c){
   $("#folder").innerHTML = topics.length ? topics.map(t => `<div class="ftopic"><span class="t">${esc(t)}</span><span class="sub mono">${Object.values(byTopic[t]).flat().length}</span></div>
     ${Object.keys(byTopic[t]).sort((a,b)=>a.localeCompare(b, "ko")).map(cat => `<div class="fcat">${esc(cat)}</div><ul class="list flist">${byTopic[t][cat].map(i=>`<li><button data-act="openidea" data-id="${i.id}"><span class="t">${esc(i.title)}</span></button></li>`).join("")}</ul>`).join("")}`).join("")
     : `<p class="note">저장한 아이디어가 없어요.</p>`;
-  // 가지
-  const ideas = chatIdeas(c), colors = branchColorMap(c), kids = mapTree(c, ideas);
-  const tree = id => (kids[id]||[]).map(i => `<li class="${i.hidden?"hid":""}"><button data-act="openidea" data-id="${i.id}" ${c.selectedId===i.id?'aria-current="true"':""}><span class="sw" style="background:${BRANCH_COLORS[colors[i.id]]}"></span><span class="t">${esc(i.title)}</span><span class="o">${esc(OP_LABEL[i.operation])}${i.hidden?" · 접힘":""}</span></button>${kids[i.id]?`<ul>${tree(i.id)}</ul>`:""}</li>`).join("");
-  $("#branchTree").innerHTML = ideas.length ? tree("root") : `<li class="note">이 채팅에는 아직 가지가 없어요.</li>`;
 }
 
 /* ---------- 설정 화면 ---------- */
@@ -1133,7 +1138,7 @@ function goBack(){
       vis.forEach(i => { i.hidden = true; if (c.mixIds.includes(i.id)) c.mixIds = c.mixIds.filter(x=>x!==i.id); });
       const back = vis[0].parentId || vis[0].previousId;
       c.selectedId = back && idea(back) ? back : null;
-      save(); render(); status(c.selectedId ? `‘${idea(c.selectedId).title}’로 돌아왔어요. 접은 후보는 마인드맵의 점선 노드나 메뉴의 ‘아이디어 가지’에서 다시 열 수 있어요.` : "이전 단계로 돌아왔어요.");
+      save(); render(); status(c.selectedId ? `‘${idea(c.selectedId).title}’로 돌아왔어요. 접은 후보는 마인드맵의 점선 노드에서 다시 열 수 있어요.` : "이전 단계로 돌아왔어요.");
       return;
     }
   }
@@ -1331,6 +1336,7 @@ document.addEventListener("click", e => {
     case "closepanel": closePanel(); break;
     case "detail": openDetail(id); break;
     case "node": openPanel(id); break;
+    case "logpanel": if (panelOpen && c.selectedId === id) closePanel(); else { panelOpen = true; select(id, true); } break;
     case "figjam": openExport({eyebrow:"FigJam 내보내기", title:"마인드맵 Mermaid 코드", note:"코드를 복사하거나 파일로 받은 뒤, FigJam에서 <b>Idea Mix Mermaid Import</b> 플러그인을 열고 붙여 넣으면 편집 가능한 도형과 연결선으로 가져와요. 파일은 <span class=\"mono\">.mmd</span> 대신 <span class=\"mono\">.txt</span>로 저장돼요.", content:mermaid(c), filename:"ideamix-mindmap.txt", saveLabel:"코드 파일 다운로드"}); break;
     case "cancel": if (pending) pending.ctl.abort(); break;
     case "zoomin": case "zoomout": { const w = $("#mapwrap"); zoomAt(el.dataset.act === "zoomin" ? 1.25 : 0.8, w.clientWidth / 2, w.clientHeight / 2); break; }
@@ -1384,7 +1390,6 @@ function tipHTML(i){
   return `<div class="meta-top" style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip op">${esc(OP_LABEL[i.operation]||i.operation)}</span><span class="chip">${esc(i.category)}</span>${chat().selectedId===i.id?'<span class="chip base">기준</span>':""}</div>
     <div class="ttl2">${esc(i.title)}</div>
     ${i.concept ? `<p>${esc(clip(i.concept, 180))}</p>` : ""}
-    <dl class="sum"><dt>핵심</dt><dd>${esc(i.summary[0])}</dd><dt>실행 방식</dt><dd>${esc(i.summary[1])}</dd><dt>검증 기준</dt><dd>${esc(i.summary[2])}</dd></dl>
     ${f.userFlow.length ? `<ol class="flow">${f.userFlow.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     ${(f.audience||f.time||f.difficulty) ? `<div class="facts">${f.audience?`<span>대상 <b>${esc(f.audience)}</b></span>`:""}${f.time?`<span>예상 <b>${esc(f.time)}</b></span>`:""}${f.difficulty?`<span>난이도 <b>${esc(f.difficulty)}</b></span>`:""}</div>` : ""}
     <div class="hint">누르면 오른쪽 패널에서 자세히 보고, 다음 발전의 기준이 돼요</div>`;
