@@ -1,12 +1,14 @@
 name: Deploy Pages
 
-# main에 올라오면 GitHub Pages에 배포한다.
+# main에 올라오면 GitHub Pages에 배포한다. 3시간마다 다시 배포하며 한국경제 뉴스(news.json)를 새로 모은다.
 # 필요한 저장소 시크릿: GEMINI_API_KEY
 # 선택 변수(Variables): GEMINI_MODEL (기본값 gemini-flash-latest)
 # Settings → Pages → Source를 "GitHub Actions"로 바꿔야 이 워크플로가 배포한다.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 */3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -34,6 +36,13 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+      - name: Collect Hankyung news for RAG
+        # 뉴스 수집이 실패해도 앱 배포는 계속한다(그때는 근거 없이 동작).
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node .github/scripts/collect-news.mjs
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
