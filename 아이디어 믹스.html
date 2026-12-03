@@ -98,13 +98,41 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .iconbtn:hover{background:var(--soft)}
 .iconbtn svg{width:24px;height:24px}
 
+/* ---------- 입장 화면 ---------- */
+.welcome{min-height:100dvh;display:grid;place-items:center;padding:clamp(24px,6vw,96px);background:var(--soft);color:var(--ink)}
+.welcome-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(28px,7vw,104px);width:min(100%,1080px)}
+.welcome h1{margin:0;font-size:clamp(44px,7vw,88px);line-height:1.04;letter-spacing:-.065em}
+.welcome p{margin:18px 0 28px;max-width:27ch;font-size:clamp(16px,2vw,20px);line-height:1.6;word-break:keep-all}
+.welcome-actions{display:flex;flex-wrap:wrap;gap:10px}
+.welcome-map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(18px,5vw,64px);padding:clamp(16px,3vw,36px);min-height:260px;border:1px solid var(--hair);border-radius:24px;background:var(--panel)}
+.welcome-map-branches{position:relative;display:grid;gap:16px}
+.welcome-map-node{position:relative;padding:12px;border:1px solid var(--hair);border-radius:10px;background:var(--panel);font-size:14px;font-weight:600;line-height:1.4;word-break:keep-all}
+.welcome-map-root::after,.welcome-map-branches::before,.welcome-map-branches .welcome-map-node::before{content:"";position:absolute;background:var(--selected);opacity:.55}
+.welcome-map-root::after{top:50%;left:100%;width:calc(clamp(18px,5vw,64px) / 2);height:1px}
+.welcome-map-branches::before{left:calc(clamp(18px,5vw,64px) / -2);top:23px;bottom:23px;width:1px}
+.welcome-map-branches .welcome-map-node::before{right:100%;top:50%;width:calc(clamp(18px,5vw,64px) / 2);height:1px}
+.welcome-map-node.refined{background:var(--selected-soft);border-color:var(--selected)}
+@media (max-width:700px){
+  .welcome-inner{grid-template-columns:minmax(0,1fr)}
+  .welcome-map{min-height:210px}
+}
+
 /* ---------- 상단 바 ---------- */
 .topbar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px var(--screen-inline);border-bottom:1px solid var(--hair)}
 .topbar .spacer{flex:1}
+.share-menu{position:relative;flex:none}
+.share-menu summary{list-style:none}
+.share-menu summary::-webkit-details-marker{display:none}
+.share-menu summary::after{content:"▾";font-size:11px}
+.share-actions{position:absolute;z-index:9;inset:calc(100% + 8px) 0 auto auto;display:grid;gap:4px;width:max-content;max-width:calc(100vw - 32px);padding:6px;border:1px solid var(--hair);border-radius:12px;background:var(--panel);box-shadow:var(--shadow-lift)}
+.share-actions .btn{justify-content:flex-start}
 
 /* ---------- 본문 캔버스 ---------- */
 .idea-actions{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px var(--screen-inline);border-bottom:1px solid var(--hair)}
 .idea-actions .btn,.idea-nav .btn{white-space:nowrap}
+.inline-idea-form{display:flex;align-items:center;gap:6px;flex:0 1 340px;min-width:0;max-width:100%}
+.inline-idea-form input{min-width:0;flex:1;height:40px;min-height:40px;padding:8px 12px}
+.inline-idea-form .btn{min-width:40px;width:40px;height:40px;padding:0}
 .idea-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .idea-nav [aria-expanded="true"]{background:var(--selected-soft);border-color:var(--selected)}
 .idea-actions .secondary-actions{display:flex;flex-wrap:wrap;gap:8px;padding-inline-start:8px;border-inline-start:1px solid var(--hair)}
@@ -135,8 +163,11 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .map-trace .node:not(.trace-origin):not(.trace-result),.map-trace .link:not(.trace-link){opacity:.22}
 
 .node{cursor:pointer}
+.node[data-id]{cursor:grab}
+.node[data-id].moving{cursor:grabbing}
 .node rect{fill:var(--panel);stroke:var(--hair);stroke-width:1.25}
 .node.refined rect{fill:var(--selected-soft);stroke:var(--selected)}
+.node.source rect{fill:var(--amber-100);stroke:var(--amber-500)}
 .node text{fill:var(--ink);font-family:var(--font);font-size:13px;font-weight:600}
 .node .op{font-size:10.5px;fill:var(--muted);font-weight:500}
 .node:hover rect:first-of-type{stroke:var(--outline)}
@@ -149,6 +180,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .link{fill:none;stroke:var(--selected);stroke-width:1.5;opacity:.55}
 .stage.mapmode #pendingRow{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:3}
 .maptip{position:fixed;z-index:50;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border-radius:var(--r-card);padding:16px;box-shadow:var(--shadow-lift);display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:20px}
+.maptip.source-card{background:var(--amber-100);border:1px solid var(--amber-500)}
 .maptip.pinned{z-index:40;border:2px solid var(--selected);cursor:move}
 .maptip.pinned .ttl2,.maptip.pinned p,.maptip.pinned li{cursor:text}
 .maptip[hidden]{display:none}
@@ -399,25 +431,52 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
 }
 </style>
 
-<div class="app" id="app">
+<main class="welcome" id="welcome" aria-labelledby="welcomeTitle">
+  <div class="welcome-inner">
+    <div>
+      <h1 id="welcomeTitle">아이디어 믹스</h1>
+      <p>대화에서 나온 생각을 마인드맵으로 펼치고, 가능성 있는 아이디어를 발전시켜 보세요.</p>
+      <div class="welcome-actions">
+        <button class="btn primary" type="button" id="welcomeNew">새 브레인스토밍</button>
+        <button class="btn m hair" type="button" id="welcomeContinue">예시 둘러보기</button>
+      </div>
+    </div>
+    <div class="welcome-map" aria-hidden="true">
+      <div class="welcome-map-node welcome-map-root">고령층 디지털 격차</div>
+      <div class="welcome-map-branches">
+        <div class="welcome-map-node">동네 약국 디지털 안내</div>
+        <div class="welcome-map-node refined">은행 앱 연습 모드</div>
+        <div class="welcome-map-node">찾아가는 스마트폰 교실</div>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="app" id="app" hidden>
   <div class="topbar" id="topbar">
     <button class="iconbtn" id="menuBtn" aria-label="채팅 메뉴 열기" aria-expanded="false" aria-controls="drawer"><svg aria-hidden="true" focusable="false" preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><path d="M4 6H20M4 12H20M4 18H20" stroke-width="2" stroke-linecap="round" stroke="#1C1C1E"/></g></svg></button>
     <div class="idea-nav" id="ideaNav">
       <button class="btn hair" type="button" data-act="idea-menu" data-menu="add" aria-controls="ideaActions" aria-expanded="false">추가</button>
       <button class="btn hair" type="button" data-act="idea-menu" data-menu="branch" aria-controls="ideaActions" aria-expanded="false">가지치기</button>
+      <button class="btn hair" type="button" id="concretizeTop" data-act="concretize-top" disabled>구체화</button>
       <button class="btn hair" type="button" id="settingsOpen">브레인스토밍 설정</button>
     </div>
     <span class="spacer"></span>
     <div class="peers" id="peersBox" hidden aria-live="polite"></div>
-    <button class="btn" id="prdBtn">최종안으로 PRD 만들기</button>
-    <button class="btn" id="figjamBtn" data-act="figjam">FigJam 내보내기</button>
+    <details class="share-menu" id="shareMenu">
+      <summary class="btn hair">공유하기</summary>
+      <div class="share-actions">
+        <button class="btn text" id="prdBtn">최종안으로 PRD 만들기</button>
+        <button class="btn text" id="inviteTeamBtn">팀원 초대</button>
+        <button class="btn text" id="figjamBtn" data-act="figjam">FigJam 내보내기</button>
+      </div>
+    </details>
     <button class="btn primary" id="settingsBtn" aria-pressed="false" hidden>브레인스토밍 설정 수정</button>
   </div>
 
   <section class="idea-actions" id="ideaActions" aria-label="아이디어 작업" hidden></section>
   <div class="main">
     <div class="canvas" id="canvas">
-      <aside class="chat-panel" id="chatPanel" aria-label="채팅">
+      <aside class="chat-panel" id="chatPanel" aria-label="채팅" hidden>
         <div class="stage chat-stage" id="chatStage"><div class="stage-inner" id="chatLog"></div></div>
       </aside>
       <div class="chat-rail"><button type="button" class="iconbtn" id="chatToggle" aria-controls="chatPanel">&gt;&lt;</button></div>
@@ -441,8 +500,8 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
 <nav class="drawer" id="drawer" hidden aria-label="채팅 메뉴">
   <div class="dhead"><b class="logo">아이디어 믹스</b><button class="iconbtn" id="drawerClose" aria-label="메뉴 닫기"><svg aria-hidden="true" focusable="false" preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><path d="M6 6L18 18M18 6L6 18" stroke-width="2" stroke-linecap="round" stroke="#1C1C1E"/></g></svg></button></div>
   <button class="btn l primary" id="newChatBtn">＋ 새 채팅</button>
+  <button class="btn text" id="joinTeamBtn">초대 링크로 참여</button>
   <button class="btn text" id="saveIdeaBtn">＋ 기존 아이디어 저장</button>
-  <button class="btn text" id="shareBtn" title="같은 페이지를 연 사람들과 이 채팅을 함께 써요">이 채팅 함께하기</button>
   <div class="meeting-actions">
       <button class="btn hair" id="notesBtn" title="Markdown·텍스트 회의록을 올리면 주제별 마인드맵으로 정리해요">회의록 올리기</button>
       <input type="file" id="notesInput" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
@@ -450,7 +509,7 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
   </div>
   <section class="dsect" id="sharedSect" hidden><h3>함께하는 채팅</h3><ul class="list" id="sharedList"></ul></section>
   <section class="dsect"><h3>기존 채팅</h3><ul class="list" id="chatList"></ul></section>
-  <details class="dsect folder-section"><summary>아이디어 폴더</summary><div class="folder" id="folder"></div></details>
+  <details class="dsect folder-section"><summary>아이디어 폴더</summary><div class="folder" id="folder"></div><div class="folder" id="customFolders"></div></details>
   <div class="dfoot">
     <div class="status"><span class="dot" id="modeDot"></span><span id="statusText">준비됨</span></div>
     <div class="dfoot-acts"><button class="btn text" id="modeBtn" title="응답 방식 전환"></button></div>
@@ -464,16 +523,6 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
       <input type="range" id="varLevel" min="0" max="100" step="5" autofocus></label>
   </div>
   <footer><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="submit">실행</button></footer>
-</form></dialog>
-
-<dialog id="addNodeDlg" aria-labelledby="addNodeTitle"><form class="dlg" id="addNodeForm">
-  <header><h2 id="addNodeTitle"></h2></header>
-  <div class="body form">
-    <label class="flabel" id="addNodeLabel" for="addNodeText"></label>
-    <textarea class="txt" id="addNodeText" rows="2" required></textarea>
-    <p class="note" id="addNodeHint"></p>
-  </div>
-  <footer><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="submit">추가</button></footer>
 </form></dialog>
 
 <dialog id="concretizeDlg" aria-labelledby="concretizeTitle">
@@ -506,10 +555,34 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
   </form>
 </dialog>
 
+<dialog id="teamDlg" aria-labelledby="teamTitle"><form class="dlg" id="teamForm">
+  <header><h2 id="teamTitle">팀원 초대</h2></header>
+  <div class="body form">
+    <label class="flabel" for="teamName">내 표시 이름</label>
+    <input class="txt" id="teamName" maxlength="40" required>
+    <label class="flabel" for="teamLink" id="teamLinkLabel" hidden>초대 링크</label>
+    <input class="txt" id="teamLink" hidden>
+    <p class="note" id="teamStatus" role="status"></p>
+  </div>
+  <footer><button class="btn" type="button" data-close>닫기</button><button class="btn primary" id="teamSubmit" type="submit">초대 링크 만들기</button><button class="btn" type="button" id="teamCopy" hidden>링크 복사</button></footer>
+</form></dialog>
+<dialog id="folderDlg" aria-labelledby="folderTitle"><form class="dlg" id="folderForm">
+  <header><div class="titles"><h2 id="folderTitle">폴더에 저장</h2><p class="note" id="folderIdeaTitle"></p></div></header>
+  <div class="body form">
+    <label class="flabel" for="folderPick">저장할 폴더</label>
+    <select class="txt" id="folderPick"></select>
+    <div id="folderNameField">
+      <label class="flabel" for="folderName">새 폴더 이름</label>
+      <input class="txt" id="folderName" maxlength="60">
+    </div>
+  </div>
+  <footer><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="submit">저장</button></footer>
+</form></dialog>
+
 <dialog id="detailDlg" aria-labelledby="detailTitle"><div class="dlg">
   <header><div class="titles"><div class="eyebrow" id="detailEyebrow"></div><h2 id="detailTitle"></h2></div><button class="iconbtn" data-close aria-label="닫기"><svg aria-hidden="true" focusable="false" preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><path d="M6 6L18 18M18 6L6 18" stroke-width="2" stroke-linecap="round" stroke="#1C1C1E"/></g></svg></button></header>
   <div class="body" id="detailBody"></div>
-  <footer><button class="btn" id="detailSelect">기준으로 선택</button><button class="btn primary" id="detailPrd">이 안으로 PRD 만들기</button></footer>
+  <footer><button class="btn" id="detailFolder">폴더에 저장</button><button class="btn" id="detailSelect">기준으로 선택</button><button class="btn primary" id="detailPrd">이 안으로 PRD 만들기</button></footer>
 </div></dialog>
 
 <dialog id="saveDlg" aria-labelledby="saveTitle"><form class="dlg" id="saveForm" method="dialog">
@@ -643,7 +716,7 @@ const REVERSALS = [
 let storageOK = true;
 let S = null;
 S = load();
-let chatOpen = !window.matchMedia("(max-width:720px)").matches;
+let chatOpen = false;
 let aiMode = "demo";        // "gemini" | "claude" | "demo"
 let liveMode = "";         // 쓸 수 있는 실제 AI("gemini" | "claude"). 응답 방식 버튼이 demo와 이 값을 오간다
 let sample = null, downloads = null;
@@ -769,6 +842,7 @@ function seed(){
   const s = {chats:[], ideas:{}, current:null};
   S = s;
   const c = newChat("예시 · 고령층 디지털 격차");
+  c.example = true;
   c.settings = {...defaultSettings(), topics:["고령층 디지털 격차"], ages:["60대 이상"], markets:["국내","오프라인"], social:80, originality:50};
   s.chats.push(c); s.current = c.id;
   c.messages.push({id:uid("m"), role:"user", text:"새 아이디어", op:"suggest", at:Date.now()-600000});
@@ -1051,7 +1125,7 @@ function demoChat(c, text, base){
 
 /* ---------- Claude 호출 ---------- */
 const OP_RULE = {
-  suggest:"서로 다른 문제 영역 또는 방향의 아이디어 3개를 만든다.",
+  suggest:"서로 다른 문제 영역 또는 방향의 아이디어 3개를 만든다. 기준 아이디어가 있으면 그 아이디어의 문제나 요소에서 출발한 새 방향을 만든다.",
   chat:"사용자의 질문에 직접 답한다(reply). 문제가 구체적이면 아이디어 카드 1~3개도 제안하고, 꼭 필요할 때만 질문 하나를 되묻는다. 카드가 필요 없으면 ideas는 빈 배열.",
   branch:"기준 아이디어의 문제는 유지하고 작동 방식이나 대상 상황이 서로 다른 3방향을 만든다.",
   reverse:"기준 아이디어의 핵심 전제 하나를 찾아 자율↔대행, 예방↔대응, 사전↔사후, 소유↔공유처럼 실제로 반대되는 방향으로 바꾼 1개를 만든다. reply에 뒤집은 전제를 설명한다.",
@@ -1160,7 +1234,7 @@ async function run(op, opts = {}){
   }
 
   if (op === "meeting" && !text.trim()){ status("정리할 회의 내용이 비어 있어요."); return false; }
-  const userText = op === "chat" ? text : op === "suggest" ? "새 아이디어" : op === "meeting" ? `${opts.label || "회의 정리"}\n${clip(text, opts.live ? 600 : 220)}` : op === "mix" ? `아이디어 융합: ${pair[0].title} + ${pair[1].title}` : `${OP_LABEL[op]}: ${base.title}${op === "concretize" && text ? `\n${text}` : ""}`;
+  const userText = op === "chat" ? text : op === "suggest" ? (base ? `새 아이디어: ${base.title}` : "새 아이디어") : op === "meeting" ? `${opts.label || "회의 정리"}\n${clip(text, opts.live ? 600 : 220)}` : op === "mix" ? `아이디어 융합: ${pair[0].title} + ${pair[1].title}` : `${OP_LABEL[op]}: ${base.title}${op === "concretize" && text ? `\n${text}` : ""}`;
   c.messages.push({id:uid("m"), role:"user", text:userText, op, at:Date.now()});
   titleChat(c, op==="chat" ? text : null);
   const asked = [op === "chat" ? text : "", base?.title, base?.concept, pair ? pair.map(p => p.title).join(" ") : ""].join(" ");
@@ -1191,7 +1265,7 @@ async function run(op, opts = {}){
     res = demoFor(op, c, {text, base, pair, level:opts.level}); res.sourceIds = [];
   }
   finishPending();
-  const parentId = op === "mix" ? (pair[0].id || null) : (BASE_OPS.includes(op) ? base.id : (op==="chat" && base ? base.id : null));
+  const parentId = op === "mix" ? pair[0].id || null : base?.id || null;
   const made = [], t0 = Date.now();
   if (op !== "concretize") res.ideas.slice(0, MAX[op]).forEach((r, k) => {
     // 회의 정리: 주제 노드(parentIndex -1) 아래에 아이디어를 잇는다
@@ -1224,7 +1298,7 @@ async function run(op, opts = {}){
 }
 function demoFor(op, c, {text, base, pair, level}){
   switch(op){
-    case "suggest": return demoSuggest(c, 3);
+    case "suggest": return demoSuggest(c, 3, base?.title);
     case "branch": return demoBranch(base, c);
     case "source": return demoSource(base);
     case "reverse": return demoReverse(base);
@@ -1257,7 +1331,8 @@ function render(){
   // 05 브레인스토밍 설정: 라이트 블루 위 패널 + 상단에는 메뉴와 ‘브레인스토밍 설정 수정’만
   $("#app").classList.toggle("is-settings", inSettings);
   $("#canvas").hidden = inSettings; $("#settingsView").hidden = !inSettings;
-  $("#prdBtn").hidden = inSettings; $("#figjamBtn").hidden = inSettings;
+  $("#shareMenu").hidden = inSettings;
+  if (inSettings) $("#shareMenu").open = false;
   $("#settingsBtn").hidden = !inSettings; $("#settingsBtn").setAttribute("aria-pressed", inSettings);
   $("#chatPanel").hidden = !chatOpen;
   $("#chatToggle").setAttribute("aria-expanded", chatOpen);
@@ -1311,20 +1386,32 @@ $("#variationForm").onsubmit = e => {
 };
 
 let ideaMenu = null;
+let addInputKind = null;
 function renderIdeaActions(c){
   const n = picks(c).length;
   const dis = pending ? "disabled" : "";
   const selectionRequired = pending || !n ? "disabled" : "";
   const panel = $("#ideaActions");
+  if (ideaMenu !== "add") addInputKind = null;
+  const source = addInputKind === "source";
+  const label = source ? "소스 이름" : "아이디어 이름";
+  const inputText = $("#inlineIdeaText")?.value || "";
   if (!n && ideaMenu === "branch") ideaMenu = null;
+  $("#concretizeTop").disabled = !!pending || !n;
+  $("#concretizeTop").title = n > 1 ? "마지막으로 선택한 아이디어를 구체화해요" : "";
   for (const trigger of $("#ideaNav").querySelectorAll("[data-menu]")){
     trigger.disabled = trigger.dataset.menu === "branch" && !n;
     trigger.setAttribute("aria-expanded", String(trigger.dataset.menu === ideaMenu));
   }
   panel.hidden = !ideaMenu;
   panel.innerHTML = ideaMenu === "add" ? `
-    <button class="btn hair" data-act="add-idea" ${dis}>새 아이디어</button>
-    <button class="btn hair" data-act="add-source" ${dis}>소스 추가</button>` : ideaMenu === "branch" ? `
+    <button class="btn hair" data-act="add-idea" aria-expanded="${addInputKind === "idea"}" ${dis}>새 아이디어</button>
+    <button class="btn hair" data-act="add-source" aria-expanded="${source}" ${dis}>소스 추가</button>
+    ${addInputKind ? `<form class="inline-idea-form" id="inlineIdeaForm">
+      <label class="sr" for="inlineIdeaText">${label}</label>
+      <input class="txt" id="inlineIdeaText" maxlength="${source ? 1200 : 100}" autocomplete="off" placeholder="${label} · 비우면 제안받기" value="${esc(inputText)}">
+      <button class="btn hair" type="submit" aria-label="${source ? "소스" : "아이디어"} 추가 또는 제안받기" ${dis}>+</button>
+    </form>` : ""}` : ideaMenu === "branch" ? `
     <button class="btn hair" data-act="variation-options" ${selectionRequired}>베리에이션</button>
     <button class="btn hair" data-act="batch" data-op="reverse" ${selectionRequired}>다른 관점으로 제안</button>
     <button class="btn hair" data-act="mixrun" ${pending || n < 2 ? "disabled" : ""} title="아이디어를 두 개 이상 선택하면 마지막으로 고른 두 안을 합쳐요">아이디어 융합</button>
@@ -1332,6 +1419,35 @@ function renderIdeaActions(c){
       <button class="btn text" data-act="batch" data-op="source" ${dis}>소스 추출</button>
     </div>` : ""}` : "";
 }
+function showAddInput(kind){
+  if (pending) return;
+  ideaMenu = "add";
+  const changed = addInputKind !== kind;
+  addInputKind = kind;
+  if (changed && $("#inlineIdeaText")) $("#inlineIdeaText").value = "";
+  renderIdeaActions(chat());
+  if (mapT.fit) fitMap();
+  $("#inlineIdeaText").focus();
+}
+$("#ideaActions").onsubmit = e => {
+  if (e.target.id !== "inlineIdeaForm") return;
+  e.preventDefault();
+  if (pending) return;
+  const input = $("#inlineIdeaText"), title = input.value.trim();
+  const parent = selectedAddParent(chat());
+  if (addInputKind === "source" && title && !sourceNames(title).length){
+    status("소스 이름을 입력해 주세요.");
+    input.focus();
+    return;
+  }
+  input.value = "";
+  if (title){
+    if (addInputKind === "source") addSources(title, parent?.id);
+    else addNamedIdea(title, null, null, parent?.id);
+    $("#inlineIdeaText")?.focus();
+  } else if (addInputKind === "source") suggestSources(parent);
+  else run("suggest", {base:parent});
+};
 function closeIdeaMenu(restoreFocus = false){
   if (!ideaMenu) return;
   const trigger = $("#ideaNav").querySelector('[aria-expanded="true"]');
@@ -1392,6 +1508,7 @@ function emptyHTML(c){
     <button class="btn primary" data-act="add-idea">+새 아이디어</button> <button class="btn" data-act="opensave">기존 아이디어 저장</button></div>`;
 }
 function renderMap(c){
+  if (mapDrag){ mapDrag = null; }
   const ideas = chatIdeas(c);
   const inner = $("#stageInner");
   // Figma 01·02: 맵 위 안내 문구·확대 막대 없이 캔버스에 맵만 둔다. 확대·축소와 이동은 그대로(Ctrl+휠, 드래그, 빈 곳 더블클릭 = 전체 보기)
@@ -1422,7 +1539,7 @@ function fitMap(){
   const k = Math.max(0.2, Math.min(aw / w, ah / h, MAP_FIT_MAX));
   let y = (cr.height ? cr.top - wr.top : wr.height) - MAP_TO_COMPOSER - (h - pad) * k;   // 노드 아래쪽 = 입력부 위 175px
   if (y + pad * k < top) y = top + (ah - h * k) / 2;
-  mapT.k = k; mapT.x = cx - w * k / 2; mapT.y = y; mapT.fit = true; applyMap();
+  mapT.k = k; mapT.x = cx - (w / 2 + Number(svg.dataset.left || 0)) * k; mapT.y = y - Number(svg.dataset.top || 0) * k; mapT.fit = true; applyMap();
 }
 function focusTrace(){
   const wrap = $("#mapwrap");
@@ -1464,6 +1581,13 @@ function wrapLines(t, n, maxW, weight = 600, size = 13){
   if (out.length > 2){ out.length = 2; let s = out[1]; while (s.length > 1 && !fits(s + "…")) s = s.slice(0, -1); out[1] = s + "…"; }
   return out;
 }
+const MAP_NODE_W = 200, MAP_NODE_H = 58;
+function mapLinkPath(a, b){
+  const forward = b.x >= a.x;
+  const x1 = a.x + (forward ? MAP_NODE_W : 0), x2 = b.x + (forward ? 0 : MAP_NODE_W);
+  const y1 = a.y + MAP_NODE_H / 2, y2 = b.y + MAP_NODE_H / 2, mid = (x1 + x2) / 2;
+  return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
+}
 function mapSVG(c, ideas){
   const kids = mapTree(c, ideas);
   const results = mapTrace?.results;
@@ -1475,32 +1599,35 @@ function mapSVG(c, ideas){
     if (i.operation === "mix" && ids.has(i.mixWith)) origins.add(i.mixWith);
   }
   const traceClass = id => results?.has(id) ? " trace-result" : origins.has(id) ? " trace-origin" : "";
-  const W = 200, H = 58, DX = 250, DY = 72, PAD = 24;
-  const pos = {}; let leaf = 0, maxD = 0;
+  const W = MAP_NODE_W, H = MAP_NODE_H, DX = 250, DY = 72, PAD = 24;
+  const pos = {}; let leaf = 0;
   (function lay(id, d){
-    maxD = Math.max(maxD, d);
     const ch = kids[id] || [];
     if (!ch.length){ pos[id] = {x:PAD + d*DX, y:PAD + leaf*DY}; leaf++; return; }
     ch.forEach(k => lay(k.id, d+1));
     const ys = ch.map(k => pos[k.id].y);
     pos[id] = {x:PAD + d*DX, y:(Math.min(...ys)+Math.max(...ys))/2};
   })("root", 0);
-  const w = PAD*2 + maxD*DX + W, h = PAD*2 + Math.max(leaf,1)*DY - (DY-H);
+  for (const i of ideas){
+    if (Number.isFinite(i.mapPosition?.x) && Number.isFinite(i.mapPosition?.y)) pos[i.id] = i.mapPosition;
+  }
+  const points = Object.values(pos);
+  const left = Math.min(...points.map(p => p.x)) - PAD, top = Math.min(...points.map(p => p.y)) - PAD;
+  const w = Math.max(...points.map(p => p.x)) + W + PAD - left;
+  const h = Math.max(...points.map(p => p.y)) + H + PAD - top;
   const topics = c.settings.topics.filter(x=>x.trim());
   let links = "", nodes = "";
   ideas.forEach(i => {
     const p = i.parentId && pos[i.parentId] ? i.parentId : "root";
     const a = pos[p], b = pos[i.id]; if (!a || !b) return;
-    const x1 = a.x + W, y1 = a.y + H/2, x2 = b.x, y2 = b.y + H/2, mx = (x1+x2)/2;
-    links += `<path class="link${results?.has(i.id) ? " trace-link" : ""}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" ${i.hidden?'stroke-dasharray="5 4"':""}/>`;
-    // 융합안은 두 번째 재료에서도 점선으로 잇는다
-    const m = i.operation === "mix" && i.mixWith && pos[i.mixWith];
-    if (m){ const mx1 = m.x + W, my1 = m.y + H/2, cx = (mx1 + x2)/2; links += `<path class="link mixlink${results?.has(i.id) ? " trace-link" : ""}" d="M${mx1},${my1} C${cx},${my1} ${cx},${y2} ${x2},${y2}"/>`; }
+    const link = (from, extra = "") => `<path class="link${extra}${results?.has(i.id) ? " trace-link" : ""}" data-from="${esc(from)}" data-to="${esc(i.id)}" d="${mapLinkPath(pos[from], b)}" ${!extra && i.hidden ? 'stroke-dasharray="5 4"' : ""}/>`;
+    links += link(p);
+    if (i.operation === "mix" && i.mixWith && pos[i.mixWith]) links += link(i.mixWith, " mixlink");
   });
   const TW = W - 28;   // 글자 폭 172
   const rootLines = wrapLines(topics.length ? topics.join(" · ") : "주제 미정", 14, TW, 800, 14);
   const r = pos.root;
-  nodes += `<g class="node rootnode${traceClass("root")}" tabindex="0" role="button" aria-label="중심 주제: ${esc(rootLines.join(" "))}. 설정 열기" data-act="settings"><rect x="${r.x}" y="${r.y}" width="${W}" height="${H}" rx="12"/>
+  nodes += `<g class="node rootnode${traceClass("root")}" tabindex="0" role="button" aria-label="중심 주제: ${esc(rootLines.join(" "))}. 설정 열기" data-act="settings" data-map-id="root" data-x="${r.x}" data-y="${r.y}"><rect x="${r.x}" y="${r.y}" width="${W}" height="${H}" rx="12"/>
     ${rootLines.map((l,k)=>`<text x="${r.x+14}" y="${r.y + (rootLines.length===1?34:26) + k*17}">${esc(l)}</text>`).join("")}</g>`;
   const pk = picks(c);
   ideas.forEach(i => {
@@ -1508,13 +1635,13 @@ function mapSVG(c, ideas){
     const lines = wrapLines(i.title, 14, TW);
     const one = lines.length === 1, on = pk.includes(i.id), code = codeOf(i);
     const refined = i.operation === "concretize" || !!i.versions?.length;
-    nodes += `<g class="node${traceClass(i.id)}${on?" sel":""}${i.hidden?" hid":""}${refined?" refined":""}" tabindex="0" role="button" data-act="node" data-id="${i.id}" aria-pressed="${on}" aria-label="${esc(code)} ${esc(i.title)}${i.operation==="mix" && mixShort(i) ? `, 융합: ${esc(mixShort(i))}` : ""}${refined?", 구체화됨":""}${on?", 선택됨":""}${i.hidden?", 접어 둔 후보":""}">
+    nodes += `<g class="node${traceClass(i.id)}${on?" sel":""}${i.hidden?" hid":""}${i.operation === "source" ? " source" : refined ? " refined" : ""}" tabindex="0" role="button" data-act="node" data-id="${i.id}" data-map-id="${esc(i.id)}" data-x="${p.x}" data-y="${p.y}" aria-pressed="${on}" aria-label="${esc(code)} ${esc(i.title)}${i.operation==="mix" && mixShort(i) ? `, 융합: ${esc(mixShort(i))}` : ""}${refined?", 구체화됨":""}${on?", 선택됨":""}${i.hidden?", 접어 둔 후보":""}">
       <rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" rx="12"/>
 
       <text class="op" x="${p.x+14}" y="${p.y + (one ? 18.5 : 15)}">${esc(wrapLines(code, 26, TW, 500, 10.5)[0])}</text>
       ${lines.map((l,k)=>`<text x="${p.x+14}" y="${p.y + (one ? 38.5 : 31) + k*16}">${esc(l)}</text>`).join("")}</g>`;
   });
-  return `<svg data-w="${w}" data-h="${h}" data-pad="${PAD}" role="group" aria-label="아이디어 마인드맵"><g id="mapG"${mapTrace ? ' class="map-trace"' : ""}>${links}${nodes}</g></svg>`;
+  return `<svg data-w="${w}" data-h="${h}" data-left="${left}" data-top="${top}" data-pad="${PAD}" role="group" aria-label="아이디어 마인드맵"><g id="mapG"${mapTrace ? ' class="map-trace"' : ""}>${links}${nodes}</g></svg>`;
 }
 function renderTools(c){
   const base = latestBase(c);
@@ -1538,13 +1665,10 @@ function toast(t){ const el = $("#toast"); el.textContent = t; el.hidden = false
 function renderDrawer(c){
   const li = ch => `<li><button data-act="openchat" data-id="${ch.id}" aria-current="${ch.id===c.id}"><span class="t">${esc(ch.title)}</span><span class="sub">· 카드 ${chatIdeas(ch).length}</span></button></li>`;
   const sorted = S.chats.slice().sort((a,b)=>b.createdAt-a.createdAt);
-  $("#chatList").innerHTML = sorted.filter(ch => !ch.shared).map(li).join("") || '<li class="note">개인 채팅이 없어요.</li>';
-  const sh = sorted.filter(ch => ch.shared);
+  $("#chatList").innerHTML = sorted.filter(ch => !ch.shared && !ch.team).map(li).join("") || '<li class="note">개인 채팅이 없어요.</li>';
+  const sh = sorted.filter(ch => ch.shared || ch.team);
   $("#sharedSect").hidden = !sh.length; $("#sharedList").innerHTML = sh.map(li).join("");
-  const sb = $("#shareBtn");
-  sb.disabled = !DB || !!c.shared;
-  sb.textContent = c.shared ? "함께하는 채팅이에요" : "이 채팅 함께하기";
-  sb.title = !DB ? "claude.ai에서 이 앱을 열었을 때 쓸 수 있어요" : c.shared ? "이 페이지를 연 사람은 ‘함께하는 채팅’에서 참여할 수 있어요" : "같은 페이지를 연 사람들과 이 채팅을 함께 써요";
+  renderSavedFolders();
   // 폴더: 현재 주제를 먼저 표시하고 펼친 주제의 상태를 유지한다.
   const all = Object.values(S.ideas);
   const byTopic = Object.create(null);
@@ -1711,6 +1835,61 @@ $("#concretizeSave").onclick = () => {
   refreshConcretizeVersions(base, draft.version.id);
   status("기존 아이디어에 구체화 버전을 저장했어요.");
 };
+function userFolders(){
+  if (!Array.isArray(S.folders)) S.folders = [];
+  return S.folders;
+}
+function renderSavedFolders(){
+  const container = $("#customFolders");
+  const open = new Set(Array.from(container.querySelectorAll("details[open]"), el => el.dataset.folder));
+  container.innerHTML = userFolders().map(folder => {
+    const items = folder.ideaIds.map(idea).filter(Boolean);
+    return `<details class="topic-folder" data-folder="${esc(folder.id)}"${open.has(folder.id) ? " open" : ""}>
+      <summary><span class="ftopic"><span class="t">${esc(folder.name)}</span><span class="sub mono">${items.length}</span></span></summary>
+      <ul class="list flist">${items.map(i => `<li><button data-act="openidea" data-id="${esc(i.id)}"><span class="t">${esc(i.title)}</span></button></li>`).join("")}</ul>
+    </details>`;
+  }).join("");
+}
+let folderIdeaId = null;
+function openFolderSave(id){
+  const i = idea(id);
+  if (!i) return;
+  folderIdeaId = id;
+  $("#folderIdeaTitle").textContent = i.title;
+  const picker = $("#folderPick");
+  picker.replaceChildren(new Option("새 폴더 만들기", ""));
+  for (const folder of userFolders()) picker.add(new Option(folder.name, folder.id));
+  $("#folderName").value = "";
+  picker.value = "";
+  $("#folderNameField").hidden = false;
+  $("#folderName").required = true;
+  hideTip();
+  $("#folderDlg").showModal();
+  (userFolders().length ? picker : $("#folderName")).focus();
+}
+$("#folderPick").onchange = () => {
+  const creating = !$("#folderPick").value;
+  $("#folderNameField").hidden = !creating;
+  $("#folderName").required = creating;
+};
+$("#folderForm").onsubmit = e => {
+  e.preventDefault();
+  if (!idea(folderIdeaId)) return;
+  const id = $("#folderPick").value, name = $("#folderName").value.trim();
+  let folder = userFolders().find(f => id ? f.id === id : f.name === name);
+  if (!folder && name && !id){
+    folder = {id:uid("f"), name, ideaIds:[]};
+    userFolders().push(folder);
+  }
+  if (!folder) return;
+  if (!folder.ideaIds.includes(folderIdeaId)) folder.ideaIds.push(folderIdeaId);
+  save();
+  $("#folderDlg").close();
+  render();
+  status(`‘${folder.name}’ 폴더에 저장했어요.`);
+};
+$("#detailFolder").onclick = () => openFolderSave(detailId);
+
 function openDetail(id){
   const i = idea(id); if (!i) return; detailId = id;
   const parent = i.parentId && idea(i.parentId);
@@ -1848,6 +2027,7 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (!$("#drawer").hidden){ openDrawer(false); return; }
   if (settingsDraft || document.querySelector("dialog[open]")) return;
+  if ($("#shareMenu").open){ $("#shareMenu").open = false; $("#shareMenu summary").focus(); return; }
   if (ideaMenu) closeIdeaMenu(true);
   clearPicks();
 });
@@ -1855,7 +2035,26 @@ $("#chatToggle").onclick = () => { chatOpen = !chatOpen; render(); };
 $("#settingsBtn").onclick = () => settingsDraft ? closeSettings() : openSettings();
 $("#settingsOpen").onclick = () => openSettings();
 function closeSettings(){ settingsDraft = null; render(); $("#msgInput").focus(); }
-$("#newChatBtn").onclick = () => { const c = newChat(); S.chats.push(c); S.current = c.id; save(); openDrawer(false); render(); };
+function startNewChat(configure = false){
+  const c = newChat();
+  S.chats.push(c);
+  S.current = c.id;
+  save();
+  openDrawer(false);
+  if (configure) openSettings();
+  else render();
+}
+$("#newChatBtn").onclick = () => startNewChat();
+
+function enterWorkspace(startNew){
+  $("#welcome").hidden = true;
+  $("#app").hidden = false;
+  if (startNew){ startNewChat(true); return; }
+  render();
+  $("#menuBtn").focus();
+}
+$("#welcomeNew").onclick = () => enterWorkspace(true);
+$("#welcomeContinue").onclick = () => enterWorkspace(false);
 $("#saveIdeaBtn").onclick = () => { openDrawer(false); openSave(); };
 $("#prdBtn").onclick = () => openPRD(latestBase(chat()));
 $("#modeBtn").onclick = () => { if (aiMode !== "demo") aiMode = "demo"; else if (sample && liveMode) aiMode = liveMode; else { status("이 화면에서는 AI를 쓸 수 없어 예시 응답만 가능해요."); } render(); };
@@ -1904,49 +2103,37 @@ function recordAddedNodes(c, op, text, made, reply){
   save(); render(); status(reply);
 }
 
-function addNamedIdea(title, text, base){
+function selectedAddParent(c){
+  const selected = idea(picks(c).at(-1));
+  return selected?.chatId === c.id ? selected : null;
+}
+function addNamedIdea(title, text, base, parentId = null){
   const c = chat();
   const raw = base ? {...base, ...base.recipe, title} : {title};
-  const made = makeIdea(raw, c, {operation:"manual", parentId:null, previousId:null, sources:base?.sources || []});
+  const made = makeIdea(raw, c, {operation:"manual", parentId, previousId:parentId, sources:base?.sources || []});
   recordAddedNodes(c, "manual", text || `새 아이디어 추가: ${made.title}`, [made], `‘${made.title}’을(를) 새 아이디어로 올렸어요.`);
 }
 
-let addNodeKind;
-function openAddNode(kind){
-  if (pending) return;
-  addNodeKind = kind;
-  const source = kind === "source", input = $("#addNodeText");
-  $("#addNodeTitle").textContent = source ? "소스 추가" : "새 아이디어 추가";
-  $("#addNodeLabel").textContent = source ? "소스 이름" : "아이디어 이름";
-  $("#addNodeHint").textContent = source ? "여러 이름은 쉼표나 줄바꿈으로 구분하세요." : "";
-  input.maxLength = source ? 1200 : 100;
-  input.value = "";
-  input.setCustomValidity("");
-  $("#addNodeDlg").showModal();
-  input.focus();
-}
-$("#addNodeForm").onsubmit = e => {
-  e.preventDefault();
-  const input = $("#addNodeText"), text = input.value.trim();
-  if (pending) return;
-  if (!text || (addNodeKind === "source" && !sourceNames(text).length)){
-    input.setCustomValidity("이름을 입력해 주세요.");
-    input.reportValidity();
-    return;
-  }
-  $("#addNodeDlg").close();
-  if (addNodeKind === "source") addSources(text);
-  else addNamedIdea(text);
-};
-$("#addNodeText").oninput = e => e.target.setCustomValidity("");
 
 /* 소스로 올리기: 입력한 단어·구를 쉼표나 줄바꿈으로 나눠 AI 없이 소스 노드로 올린다 */
+function suggestSources(parent){
+  const c = chat();
+  const topics = c.settings.topics.map(topic => topic.trim()).filter(Boolean);
+  const base = parent || {
+    id:null,
+    title:topics[0] || "브레인스토밍",
+    concept:[...topics, c.settings.interest].filter(Boolean).join(" ") || "사용자 일상 불편 시간 절약 접근성",
+    summary:[],
+    recipe:{tags:[], userFlow:[]}
+  };
+  run("source", {base});
+}
 function sourceNames(text){ return [...new Set(text.split(/[,\n，、;；]+/).map(s => s.trim()).filter(Boolean))].slice(0, 12); }
-function addSources(text){
+function addSources(text, parentId = null){
   const parts = sourceNames(text);
   const c = chat(), t0 = Date.now();
   const made = parts.map((p, k) => makeIdea({title:clip(p, 40), concept:p.length > 40 ? p : "", fit:"", summary:[clip(p, 40), "아이디어 소스", "미정"], tags:["소스", "직접 입력"], effect:""},
-    c, {operation:"source", parentId:null, previousId:null, createdAt:t0 + k * 0.01}));
+    c, {operation:"source", parentId, previousId:parentId, createdAt:t0 + k * 0.01}));
   recordAddedNodes(c, "source", `소스 추가: ${parts.join(", ")}`, made, `소스 ${made.length}개를 올렸어요.`);
 }
 $("#msgInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); if ($("#msgInput").value.trim()) $("#sendForm").requestSubmit(); } });
@@ -1980,14 +2167,17 @@ $("#saveForm").addEventListener("submit", e => {
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");
+  if (!e.target.closest("#shareMenu") || e.target.closest(".share-actions button")) $("#shareMenu").open = false;
   if (ideaMenu && !e.target.closest("#ideaNav, #ideaActions")) closeIdeaMenu();
   if (!el) return;
   const id = el.dataset.id, c = chat();
-  if (ideaMenu && el.dataset.act !== "idea-menu" && el.closest("#ideaNav, #ideaActions")) closeIdeaMenu(true);
+  if (ideaMenu && !["idea-menu","add-idea","add-source"].includes(el.dataset.act) && el.closest("#ideaNav, #ideaActions")) closeIdeaMenu(true);
   switch (el.dataset.act){
     case "select": select(id); break;
     case "variation": case "develop": run("variation", {base:idea(id)}); break;
+    case "folder-save": openFolderSave(id); break;
     case "concretize": openConcretize(id); break;
+    case "concretize-top": openConcretize(picks(c).at(-1)); break;
     case "view-version": openConcretize(id, el.dataset.version); break;
     case "idea-menu":
       ideaMenu = ideaMenu === el.dataset.menu ? null : el.dataset.menu;
@@ -2020,8 +2210,8 @@ document.addEventListener("click", e => {
     case "cancel": if (pending) pending.ctl.abort(); break;
     case "zoomin": case "zoomout": { const w = $("#mapwrap"); zoomAt(el.dataset.act === "zoomin" ? 1.25 : 0.8, w.clientWidth / 2, w.clientHeight / 2); break; }
     case "zoomfit": fitMap(); break;
-    case "add-source": openAddNode("source"); break;
-    case "add-idea": openAddNode("idea"); break;
+    case "add-source": showAddInput("source"); break;
+    case "add-idea": showAddInput("idea"); break;
     case "opensave": openSave(); break;
     case "settings": openSettings(); break;
     case "openchat": S.current = id; settingsDraft = null; save(); openDrawer(false); render(); break;
@@ -2069,6 +2259,7 @@ const tip = $("#mapTip"); let tipFor = null, tipHideT = null;
 const pins = new Map();   // ideaId → 고정된 설명 창
 function tipHTML(i, pinned){
   return `<div class="tiphead"><span class="chip op">${esc(codeOf(i))}</span><span class="tipacts">
+      <button class="btn sm" data-act="folder-save" data-id="${i.id}">폴더에 저장</button>
       <button class="btn sm" data-act="concretize" data-id="${i.id}">구체화</button>
       <button class="btn sm" data-act="editidea" data-id="${i.id}" title="제목·설명·유저플로우·기대효과를 고쳐요">수정하기</button>
       ${pinned ? `<button class="iconbtn sm" data-act="unpin" data-id="${i.id}" aria-label="고정 해제">${ICON_CLOSE}</button>`
@@ -2084,10 +2275,12 @@ function placeTip(g){
   tip.style.left = Math.max(12, left) + "px"; tip.style.top = Math.max(12, top) + "px";
 }
 function showTip(g){
+  if (mapDrag?.node && mapDrag.moved) return;
   const i = idea(g.dataset.id); if (!i) return;
   clearTimeout(tipHideT);
   if (pins.has(i.id)){ hideTip(); return; }   // 이미 고정해 둔 안
   if (tipFor !== i.id){ tip.innerHTML = tipHTML(i, false); tipFor = i.id; }
+  tip.classList.toggle("source-card", i.operation === "source");
   tip.hidden = false; placeTip(g);
 }
 function hideTip(){ clearTimeout(tipHideT); if (!tip.hidden){ tip.hidden = true; tipFor = null; } }
@@ -2095,7 +2288,7 @@ function hideTipSoon(){ clearTimeout(tipHideT); tipHideT = setTimeout(hideTip, 2
 function pinTip(id){
   const i = idea(id); if (!i || pins.has(id)) return;
   const el = document.createElement("div");
-  el.className = "maptip pinned"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "고정한 설명: " + i.title);
+  el.className = i.operation === "source" ? "maptip pinned source-card" : "maptip pinned"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "고정한 설명: " + i.title);
   el.dataset.chat = i.chatId; el.dataset.id = id;
   el.innerHTML = tipHTML(i, true);
   const off = pins.size * 16;
@@ -2159,30 +2352,77 @@ document.addEventListener("scroll", hideTip, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 
 const stageEl = $("#stage");
+let suppressDragClick = false;
+stageEl.addEventListener("click", e => {
+  if (!suppressDragClick || e.detail === 0) return;
+  suppressDragClick = false;
+  e.stopPropagation();
+  e.preventDefault();
+}, true);
 stageEl.addEventListener("wheel", e => {
   const wrap = e.target.closest && e.target.closest("#mapwrap"); if (!wrap) return;
-  e.preventDefault(); hideTip();
+  e.preventDefault();
+  if (mapDrag) return;
+  hideTip();
   if (e.ctrlKey || e.metaKey){ const r = wrap.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0018), e.clientX - r.left, e.clientY - r.top); }
   else { mapT.x -= e.shiftKey ? e.deltaY : e.deltaX; mapT.y -= e.shiftKey ? 0 : e.deltaY; mapT.fit = false; applyMap(); }
 }, {passive:false});
 stageEl.addEventListener("pointerdown", e => {
-  const wrap = e.target.closest && e.target.closest("#mapwrap");
-  if (!wrap || e.button !== 0 || e.target.closest("g.node")) return;
-  mapDrag = {x:e.clientX, y:e.clientY, ox:mapT.x, oy:mapT.y, wrap, moved:false};
-  wrap.setPointerCapture(e.pointerId); wrap.classList.add("dragging"); hideTip();
+  const wrap = e.target.closest?.("#mapwrap");
+  if (!wrap || e.button !== 0 || mapDrag) return;
+  suppressDragClick = false;
+  const node = nodeOf(e.target);
+  if (!node && e.target.closest("g.node")) return;
+  mapDrag = {pointerId:e.pointerId, x:e.clientX, y:e.clientY, ox:mapT.x, oy:mapT.y, wrap, node, moved:false};
+  if (!node){
+    wrap.setPointerCapture(e.pointerId);
+    wrap.classList.add("dragging");
+    hideTip();
+  }
 });
 stageEl.addEventListener("pointermove", e => {
-  if (!mapDrag) return;
-  const dx = e.clientX - mapDrag.x, dy = e.clientY - mapDrag.y;
-  if (!mapDrag.moved && Math.hypot(dx, dy) < 4) return;
-  mapDrag.moved = true;
-  mapT.x = mapDrag.ox + dx; mapT.y = mapDrag.oy + dy; mapT.fit = false; applyMap();
+  const d = mapDrag;
+  if (!d || e.pointerId !== d.pointerId) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(dx, dy) < 4) return;
+  if (d.node){
+    const id = d.node.dataset.id;
+    if (!d.moved){
+      d.node.setPointerCapture(e.pointerId);
+      d.node.classList.add("moving");
+      hideTip();
+      d.points = new Map(Array.from(d.wrap.querySelectorAll("[data-map-id]"), el =>
+        [el.dataset.mapId, {x:Number(el.dataset.x), y:Number(el.dataset.y)}]));
+      d.links = Array.from(d.wrap.querySelectorAll(".link")).filter(link => link.dataset.from === id || link.dataset.to === id);
+      d.origin = d.points.get(id);
+    }
+    d.position = {x:d.origin.x + dx / mapT.k, y:d.origin.y + dy / mapT.k};
+    d.node.setAttribute("transform", `translate(${dx / mapT.k},${dy / mapT.k})`);
+    d.points.set(id, d.position);
+    for (const link of d.links) link.setAttribute("d", mapLinkPath(d.points.get(link.dataset.from), d.points.get(link.dataset.to)));
+  } else {
+    mapT.x = d.ox + dx; mapT.y = d.oy + dy; mapT.fit = false; applyMap();
+  }
+  d.moved = true;
 });
-const endDrag = e => {
-  if (!mapDrag) return;
-  mapDrag.wrap.classList.remove("dragging"); mapDrag = null;
-};
-stageEl.addEventListener("pointerup", endDrag); stageEl.addEventListener("pointercancel", endDrag);
+function endMapDrag(e){
+  const d = mapDrag;
+  if (!d || e.pointerId !== d.pointerId) return;
+  mapDrag = null;
+  d.wrap.classList.remove("dragging");
+  if (!d.node || !d.moved) return;
+  suppressDragClick = true;
+  const i = idea(d.node.dataset.id);
+  if (e.type === "pointerup" && i?.chatId === chat().id){
+    i.mapPosition = d.position;
+    mapT.fit = false;
+    save();
+  }
+  render();
+}
+stageEl.addEventListener("pointerup", endMapDrag);
+stageEl.addEventListener("pointercancel", endMapDrag);
+stageEl.addEventListener("lostpointercapture", endMapDrag);
 stageEl.addEventListener("dblclick", e => {
   const wrap = e.target.closest && e.target.closest("#mapwrap");
   if (!wrap || e.target.closest("g.node")) return;
@@ -2303,6 +2543,7 @@ function normIdea(v, id, chatId, includeVersions = true){
     problem:str(v.problem, 200), cause:str(v.cause, 300),
     recipe:{userFlow:strs(r.userFlow, 10, 200), tags:strs(r.tags, 3, 30), effect:str(r.effect, 120)},
     topic:str(v.topic, 90) || "주제 미정", category:str(v.category, 30) || "기타 아이디어", context:str(v.context, 600),
+    ...(Number.isFinite(v.mapPosition?.x) && Number.isFinite(v.mapPosition?.y) ? {mapPosition:{x:v.mapPosition.x,y:v.mapPosition.y}} : {}),
     parentId:typeof v.parentId === "string" ? v.parentId : null, previousId:typeof v.previousId === "string" ? v.previousId : null,
     mixWith:typeof v.mixWith === "string" ? v.mixWith : null, ...(Array.isArray(v.mixNames) ? {mixNames:strs(v.mixNames, 2, 60)} : {}), operation:OP_LABEL[v.operation] ? v.operation : "chat",
     sources:(Array.isArray(v.sources) ? v.sources : []).slice(0,5).map(s => ({id:str(s && s.id, 8), title:str(s && s.title, 160), excerpt:str(s && s.excerpt, 200), url:str(s && s.url, 500)})),
@@ -2355,15 +2596,6 @@ function subscribeBoard(id){
   }, () => {});
   boardSubs.set(id, [u1, u2]);
 }
-$("#shareBtn").onclick = async () => {
-  const c = chat();
-  if (!DB){ status("함께하기는 claude.ai에서 이 앱을 열었을 때 쓸 수 있어요."); return; }
-  if (c.shared) return;
-  c.shared = true; c.sharedBy = meId; if (c.title === "새 채팅") c.title = clip(c.settings.topics.find(x => x.trim()) || "함께하는 브레인스토밍", 28);
-  save(); render(); await syncOut();
-  if (!boardSubs.has(c.id)) subscribeBoard(c.id);
-  status("이 채팅을 함께 쓰기 시작했어요. 이 페이지를 연 사람은 채팅 메뉴의 ‘함께하는 채팅’에서 참여할 수 있어요.");
-};
 /* 지금 같은 채팅을 보고 있는 사람 */
 let lastPresence;
 function syncPresence(){
@@ -2388,14 +2620,203 @@ async function drawPeers(){
   box.hidden = false;
 }
 
+/* ---------- 초대 링크로 팀 브레인스토밍 ---------- */
+let teamAvailable = false, teamMode = "invite", teamBusy = false;
+const teamSyncs = new Map(), teamSnapshots = new Map(), teamMembers = new Map(), teamRemote = new Map();
+const invitePattern = /^([a-f0-9]{48})\.([a-f0-9]{48})$/;
+function readInvite(value){
+  try {
+    const url = new URL(value, location.href);
+    if (url.origin !== location.origin) return null;
+    const match = invitePattern.exec(new URLSearchParams(url.hash.slice(1)).get("team") || "");
+    return match ? {id:match[1], token:match[2]} : null;
+  } catch { return null; }
+}
+function invitationLink(team){
+  const url = new URL(location.href);
+  url.hash = `team=${team.id}.${team.token}`;
+  return url.href;
+}
+async function teamRequest(team, method, data){
+  const response = await fetch(team ? `/api/team/${team.id}` : "/api/team", {
+    method, cache:"no-store",
+    headers:{...(team ? {Authorization:`Bearer ${team.token}`} : {}), ...(data ? {"Content-Type":"application/json"} : {})},
+    ...(data ? {body:JSON.stringify(data)} : {})
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+function teamFingerprint(value){
+  const text = canon(value);
+  let hash = 0xcbf29ce484222325n;
+  for (let i = 0; i < text.length; i++) hash = BigInt.asUintN(64, (hash ^ BigInt(text.charCodeAt(i))) * 0x100000001b3n);
+  return hash.toString(16);
+}
+function teamBoard(c){
+  return {title:c.title, createdAt:c.createdAt, settings:c.settings};
+}
+function applyTeamSnapshot(c, remote, before){
+  const next = new Map();
+  const remoteBoard = remote.board;
+  if (remoteBoard && teamFingerprint(teamBoard(c)) === before.get("board")){
+    c.title = str(remoteBoard.title, 60) || c.title;
+    c.settings = {...defaultSettings(), ...(remoteBoard.settings || {})};
+    c.settings.topics = strs(c.settings.topics, 6, 90);
+    c.settings.ages = strs(c.settings.ages, 7, 20);
+    c.settings.markets = strs(c.settings.markets, 6, 20);
+    next.set("board", teamFingerprint(teamBoard(c)));
+  } else if (remoteBoard) {
+    next.set("board", before.get("board"));
+  }
+  for (const entry of remote.ideas){
+    const i = normIdea(entry, entry.id, c.id);
+    const local = idea(i.id), index = `i:${i.id}`;
+    if (!local || teamFingerprint(local) === before.get(index)){
+      S.ideas[i.id] = i;
+      next.set(index, teamFingerprint(i));
+    } else next.set(index, before.get(index));
+  }
+  for (const entry of remote.messages){
+    const m = normMsg(entry, entry.id), index = `m:${m.id}`;
+    const previous = c.messages.findIndex(item => item.id === m.id);
+    if (previous < 0) c.messages.push(m);
+    else if (teamFingerprint(c.messages[previous]) === before.get(index)) c.messages[previous] = m;
+    else { next.set(index, before.get(index)); continue; }
+    next.set(index, teamFingerprint(m));
+  }
+  c.messages.sort((a,b) => a.at - b.at);
+  teamSnapshots.set(c.team.id, next);
+  c.team.baseline = Object.fromEntries(next);
+  teamMembers.set(c.team.id, remote.members);
+}
+async function syncTeam(c){
+  const team = c.team;
+  if (!teamAvailable || !team || teamSyncs.has(team.id)) return teamSyncs.get(team?.id);
+  const task = (async () => {
+    const previous = teamSnapshots.get(team.id) || new Map(Object.entries(team.baseline || {}));
+    const before = new Map();
+    const board = teamBoard(c);
+    before.set("board", teamFingerprint(board));
+    const ideas = chatIdeas(c).filter(i => {
+      const index = `i:${i.id}`, value = teamFingerprint(i); before.set(index, value);
+      return value !== previous.get(index);
+    });
+    const messages = c.messages.filter(m => {
+      const index = `m:${m.id}`, value = teamFingerprint(m); before.set(index, value);
+      return value !== previous.get(index);
+    });
+    const data = {member:{id:team.memberId, name:team.name}, ideas, messages};
+    if (before.get("board") !== previous.get("board")) data.board = board;
+    const hasChanges = ideas.length || messages.length || data.board;
+    const remote = await teamRequest(team, hasChanges ? "PUT" : "GET", hasChanges ? data : null);
+    const snapshot = canon(remote);
+    const changed = snapshot !== teamRemote.get(team.id);
+    teamRemote.set(team.id, snapshot);
+    applyTeamSnapshot(c, remote, before);
+    if (changed){ save(); if (!mapDrag) renderSoon(); }
+  })();
+  teamSyncs.set(team.id, task);
+  try { await task; } finally { teamSyncs.delete(team.id); }
+}
+function drawTeamMembers(c){
+  if (!c.team) return false;
+  const box = $("#peersBox"), members = teamMembers.get(c.team.id) || [];
+  box.hidden = !members.length;
+  box.textContent = members.length ? `팀원 ${members.length}명` : "";
+  box.title = members.join(", ");
+  return true;
+}
+function openTeamDialog(mode, invite){
+  teamMode = mode;
+  const c = chat(), joining = mode === "join";
+  $("#teamTitle").textContent = joining ? "팀 채팅 참여" : "팀원 초대";
+  $("#teamName").value = c.team?.name || "";
+  $("#teamLink").value = invite ? invitationLink(invite) : !joining && c.team ? invitationLink(c.team) : "";
+  $("#teamLink").hidden = !(joining || c.team);
+  $("#teamLinkLabel").hidden = $("#teamLink").hidden;
+  $("#teamLink").readOnly = !joining;
+  $("#teamCopy").hidden = joining || !c.team;
+  $("#teamSubmit").textContent = joining ? "참여하기" : c.team ? "이름 저장" : "초대 링크 만들기";
+  $("#teamSubmit").disabled = !teamAvailable || teamBusy;
+  $("#teamStatus").textContent = teamAvailable ? "" : "팀 공유 서버에 연결된 주소에서 초대 링크를 사용해 주세요.";
+  if (!$("#teamDlg").open) $("#teamDlg").showModal();
+}
+$("#inviteTeamBtn").onclick = () => openTeamDialog("invite");
+$("#joinTeamBtn").onclick = () => { openDrawer(false); openTeamDialog("join"); };
+$("#teamCopy").onclick = () => copyText($("#teamLink").value, $("#teamLink"));
+$("#teamForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!teamAvailable || teamBusy) return;
+  const name = $("#teamName").value.trim();
+  if (!name){ $("#teamStatus").textContent = "표시 이름을 입력해 주세요."; return; }
+  teamBusy = true;
+  $("#teamSubmit").disabled = true;
+  try {
+    if (teamMode === "join"){
+      const credentials = readInvite($("#teamLink").value.trim());
+      if (!credentials){ $("#teamStatus").textContent = "이 서버에서 만든 초대 링크를 입력해 주세요."; return; }
+      const c = S.chats.find(item => item.team?.id === credentials.id) || newChat();
+      const team = {...credentials, memberId:c.team?.memberId || uid("u"), name};
+      const remote = await teamRequest(team, "PUT", {member:{id:team.memberId,name}});
+      if (!remote.board){ $("#teamStatus").textContent = "팀 채팅이 준비된 뒤 다시 참여해 주세요."; return; }
+      const before = c.team ? new Map(Object.entries(c.team.baseline || {})) : new Map([["board", teamFingerprint(teamBoard(c))]]);
+      c.team = team;
+      applyTeamSnapshot(c, remote, before);
+      if (!S.chats.includes(c)) S.chats.push(c);
+      S.current = c.id;
+      save(); render();
+      $("#teamDlg").close();
+      status("팀 채팅에 참여했어요.");
+    } else {
+      const c = chat();
+      if (!c.team) c.team = {...await teamRequest(null, "POST"), memberId:uid("u"), name};
+      else c.team.name = name;
+      await syncTeam(c);
+      await teamRequest(c.team, "PUT", {member:{id:c.team.memberId,name}});
+      save(); render();
+      openTeamDialog("invite");
+      $("#teamStatus").textContent = "링크를 팀원에게 보내면 이 채팅에 함께 참여할 수 있어요.";
+    }
+  } catch {
+    $("#teamStatus").textContent = "서버에 연결할 수 없거나 초대 링크가 유효하지 않아요. 다시 시도해 주세요.";
+  } finally {
+    teamBusy = false;
+    $("#teamSubmit").disabled = false;
+  }
+};
+async function initTeam(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  const invite = readInvite(location.href);
+  try { teamAvailable = (await teamRequest(null, "GET")).available === true; }
+  catch { return; }
+  if (!teamAvailable) return;
+  if (invite){
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!$("#welcome").hidden) enterWorkspace(false);
+    openTeamDialog("join", invite);
+  }
+  setInterval(() => {
+    if (!$("#app").hidden && chat().team) syncTeam(chat()).catch(() => {});
+  }, 2000);
+}
+
 /* ---------- 런타임 기능 연결 ---------- */
 let sampleReady = false;
 // Pages 배포본에 Gemini 키가 들어 있으면 Gemini를 쓴다. 없을 때만 claude.ai 아티팩트의 Claude를 찾는다
 if (hasGemini){ sample = geminiSample; aiMode = liveMode = "gemini"; sampleReady = true; }
 loadNews();
 const _render = render;
-render = function(){ _render(); syncPresence(); drawPeers(); drawLive(); };
+render = function(){
+  if (!$("#welcome").hidden){
+    const current = chat();
+    $("#welcomeContinue").textContent = current.example || current.title === "예시 · 고령층 디지털 격차"
+      ? "예시 둘러보기" : "이어서 작업하기";
+    return;
+  }
+  _render(); syncPresence(); if (!drawTeamMembers(chat())) drawPeers(); drawLive();
+};
 render();
+initTeam();
 // 웹폰트가 늦게 도착하면 노드 줄바꿈을 다시 잰다
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mapT.key = ""; render(); });
 if (window.claude && typeof window.claude.use === "function"){
