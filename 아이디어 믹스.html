@@ -623,10 +623,28 @@ const GEMINI_KEY = "__GEMINI_API_KEY__";
 const GEMINI_MODEL = "__GEMINI_MODEL__";
 const hasGemini = !GEMINI_KEY.startsWith("__") && /^[A-Za-z0-9._-]{20,}$/.test(GEMINI_KEY);
 function geminiModel(){ return /^[a-z0-9.-]+$/.test(GEMINI_MODEL) ? GEMINI_MODEL : "gemini-flash-latest"; }
-async function geminiCall(prompt, {signal, json} = {}){
+/* 기본 모델이 붐비면(500·503·504) 가벼운 모델로 한 번 더 보낸다. 5분 동안은 가벼운 모델을 바로 쓴다 */
+const GEMINI_FALLBACK = "gemini-flash-lite-latest";
+let geminiBusyUntil = 0, geminiFallbackNoted = false;
+const OVERLOADED = [500, 503, 504];
+async function geminiCall(prompt, opts = {}){
+  const primary = geminiModel();
+  const canFall = primary !== GEMINI_FALLBACK;
+  if (canFall && Date.now() < geminiBusyUntil) return geminiCallModel(GEMINI_FALLBACK, prompt, opts);
+  try{
+    return await geminiCallModel(primary, prompt, opts);
+  }catch(e){
+    if (!canFall || !e || e.code !== "overloaded") throw e;
+    geminiBusyUntil = Date.now() + 5 * 60 * 1000;
+    const text = await geminiCallModel(GEMINI_FALLBACK, prompt, opts);
+    if (!geminiFallbackNoted){ geminiFallbackNoted = true; status("Gemini 기본 모델이 붐벼서 가벼운 모델(flash-lite)로 답했어요."); }
+    return text;
+  }
+}
+async function geminiCallModel(model, prompt, {signal, json} = {}){
   let res;
   try{
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`, {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method:"POST", signal,
       headers:{"Content-Type":"application/json", "x-goog-api-key":GEMINI_KEY},
       body:JSON.stringify({contents:[{role:"user", parts:[{text:prompt}]}],
@@ -636,6 +654,7 @@ async function geminiCall(prompt, {signal, json} = {}){
   if (!res.ok){
     let msg = ""; try{ msg = JSON.stringify(await res.json()); }catch(_){}
     if (res.status === 429) throw {code:"rate_limited"};
+    if (OVERLOADED.includes(res.status)) throw {code:"overloaded"};
     if (res.status === 404) throw {code:"model_not_found"};
     if (/REFERER|referer/.test(msg)) throw {code:"referrer_blocked"};
     if (res.status === 400 && /API_KEY_INVALID|API key not valid/.test(msg) || res.status === 401 || res.status === 403) throw {code:"key_invalid"};
@@ -1065,6 +1084,7 @@ function errorCopy(code){
   return ({ key_invalid:"Gemini API 키가 올바르지 않아 예시 응답을 보여 드려요. 저장소 시크릿 GEMINI_API_KEY를 확인해 주세요",
     referrer_blocked:"Gemini 키의 웹사이트 제한에 이 주소가 없어 예시 응답을 보여 드려요. Google Cloud 키 설정에 이 Pages 주소를 추가해 주세요",
     model_not_found:"Gemini 모델 이름을 찾지 못해 예시 응답을 보여 드려요. 저장소 변수 GEMINI_MODEL을 확인해 주세요",
+    overloaded:"지금 Gemini 사용량이 많아 답을 받지 못했어요. 이번엔 예시 응답을 보여 드려요. 잠시 후 다시 시도해 주세요",
     network:"Gemini에 연결하지 못해 예시 응답을 보여 드려요. 인터넷 연결을 확인하고 다시 시도해 주세요",
     not_granted:"Claude 사용을 허용하지 않아 예시 응답으로 바꿨어요", sampling_disabled:"이 계정에서 Claude를 쓸 수 없어 예시 응답으로 바꿨어요",
     rate_limited:"요청이 많아 잠시 막혔어요. 이번엔 예시 응답을 보여 드려요. 잠시 후 다시 시도해 주세요", session_expired:"로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요. 이번엔 예시 응답입니다",
