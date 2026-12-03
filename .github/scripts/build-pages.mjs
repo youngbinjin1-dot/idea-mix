@@ -3,11 +3,25 @@
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 
 const source = '아이디어 믹스.html';
-const key = (process.env.GEMINI_API_KEY || '').trim();
+// 시크릿에 흔히 같이 붙여 넣는 것(앞뒤 공백·줄바꿈, 따옴표, "GEMINI_API_KEY=")을 걷어 낸다.
+const key = (process.env.GEMINI_API_KEY || '').trim()
+  .replace(/^GEMINI_API_KEY\s*[=:]\s*/, '')
+  .replace(/^(['"])(.*)\1$/s, '$2')
+  .trim();
 const model = (process.env.GEMINI_MODEL || '').trim() || 'gemini-flash-latest';
 
-if (key && !/^[A-Za-z0-9_-]{20,}$/.test(key)) {
-  console.error('GEMINI_API_KEY 형식이 올바르지 않습니다.');
+if (key && !/^[A-Za-z0-9._-]{20,}$/.test(key)) {
+  // 키 값은 출력하지 않고 무엇이 문제인지만 알린다.
+  const found = [
+    key.length < 20 && `길이 ${key.length}자(20자 이상이어야 함)`,
+    /\s/.test(key) && '공백 또는 줄바꿈',
+    /['"`]/.test(key) && '따옴표',
+    /[=:]/.test(key) && '= 또는 : (이름=값 형태로 넣었는지 확인)',
+    /[^\x20-\x7e]/.test(key) && '영문 외 문자',
+    /[^A-Za-z0-9._\s'"`=:-]/.test(key.replace(/[^\x20-\x7e]/g, '')) && '그 밖의 기호',
+  ].filter(Boolean);
+  console.error('GEMINI_API_KEY 형식이 올바르지 않습니다: ' + (found.join(', ') || '알 수 없음'));
+  console.error('Google AI Studio에서 복사한 키 값만 시크릿에 다시 넣어 주세요.');
   process.exit(1);
 }
 if (!/^[a-z0-9.-]+$/.test(model)) {
