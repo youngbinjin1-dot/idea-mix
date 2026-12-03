@@ -621,7 +621,7 @@ const AI_NAME = {gemini:"Gemini", claude:"Claude"};
    저장소 원본에는 키가 없으므로, 파일을 직접 열면 예시 응답 모드로 동작한다. */
 const GEMINI_KEY = "__GEMINI_API_KEY__";
 const GEMINI_MODEL = "__GEMINI_MODEL__";
-const hasGemini = !GEMINI_KEY.startsWith("__") && /^[A-Za-z0-9_-]{20,}$/.test(GEMINI_KEY);
+const hasGemini = !GEMINI_KEY.startsWith("__") && /^[A-Za-z0-9._-]{20,}$/.test(GEMINI_KEY);
 function geminiModel(){ return /^[a-z0-9.-]+$/.test(GEMINI_MODEL) ? GEMINI_MODEL : "gemini-flash-latest"; }
 async function geminiCall(prompt, {signal, json} = {}){
   let res;
