@@ -611,8 +611,50 @@ let storageOK = true;
 let S = null;
 S = load();
 let view = "map";
-let aiMode = "demo";        // "claude" | "demo"
+let aiMode = "demo";        // "gemini" | "claude" | "demo"
+let liveMode = "";         // 쓸 수 있는 실제 AI("gemini" | "claude"). 응답 방식 버튼이 demo와 이 값을 오간다
 let sample = null, downloads = null;
+const AI_NAME = {gemini:"Gemini", claude:"Claude"};
+
+/* ---------- Gemini 연결 ----------
+   배포 워크플로(.github/workflows/deploy-pages.yml)가 GitHub 시크릿 GEMINI_API_KEY로 아래 자리표시자를 바꿔 Pages에 올린다.
+   저장소 원본에는 키가 없으므로, 파일을 직접 열면 예시 응답 모드로 동작한다. */
+const GEMINI_KEY = "__GEMINI_API_KEY__";
+const GEMINI_MODEL = "__GEMINI_MODEL__";
+const hasGemini = !GEMINI_KEY.startsWith("__") && /^[A-Za-z0-9_-]{20,}$/.test(GEMINI_KEY);
+function geminiModel(){ return /^[a-z0-9.-]+$/.test(GEMINI_MODEL) ? GEMINI_MODEL : "gemini-flash-latest"; }
+async function geminiCall(prompt, {signal, json} = {}){
+  let res;
+  try{
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`, {
+      method:"POST", signal,
+      headers:{"Content-Type":"application/json", "x-goog-api-key":GEMINI_KEY},
+      body:JSON.stringify({contents:[{role:"user", parts:[{text:prompt}]}],
+        generationConfig: json ? {responseMimeType:"application/json", temperature:0.4 + chat().settings.originality * 0.005} : {temperature:0.5}})
+    });
+  }catch(e){ throw {code: e && e.name === "AbortError" ? "cancelled" : "network"}; }
+  if (!res.ok){
+    let msg = ""; try{ msg = JSON.stringify(await res.json()); }catch(_){}
+    if (res.status === 429) throw {code:"rate_limited"};
+    if (res.status === 404) throw {code:"model_not_found"};
+    if (/REFERER|referer/.test(msg)) throw {code:"referrer_blocked"};
+    if (res.status === 400 && /API_KEY_INVALID|API key not valid/.test(msg) || res.status === 401 || res.status === 403) throw {code:"key_invalid"};
+    throw {code:"upstream"};
+  }
+  const data = await res.json();
+  const cand = data.candidates && data.candidates[0];
+  if (data.promptFeedback && data.promptFeedback.blockReason || cand && cand.finishReason === "SAFETY") throw {code:"refused"};
+  const text = ((cand && cand.content && cand.content.parts) || []).map(p => p.text || "").join("").trim();
+  if (!text) throw {code:"invalid_json"};
+  return text;
+}
+/* window.claude의 sample과 같은 모양: sample(prompt) → {text}, sample.json(prompt) → 객체 */
+const geminiSample = Object.assign(
+  async (prompt, opts = {}) => ({text: await geminiCall(prompt, opts)}),
+  { json: async (prompt, opts = {}) => {
+      const t = await geminiCall(prompt, {...opts, json:true});
+      try{ return JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, "")); }catch(_){ throw {code:"invalid_json"}; }
+  } });
 let pending = null;
 let refs = [];             // 탭 메모리에만
 let settingsDraft = null;
@@ -975,7 +1017,7 @@ async function run(op, opts = {}){
 
   let res, note = "";
   try{
-    if (aiMode === "claude" && sample){
+    if (aiMode !== "demo" && sample){
       const prompt = buildPrompt(c, op, {text, base, pair, found, level:opts.level});
       const raw = await sample.json(prompt, {signal:ctl.signal, cache:false});
       res = validate(raw, MAX[op]);
@@ -986,7 +1028,7 @@ async function run(op, opts = {}){
     }
   }catch(e){
     if (e && e.code === "cancelled"){ finishPending(); c.messages.push({id:uid("m"), role:"ai", op, at:Date.now(), text:"요청을 취소했어요.", ideaIds:[], sources:[]}); save(); render(); return false; }
-    if (e && ["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){ aiMode = "demo"; sample = null; }
+    if (e && ["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){ aiMode = "demo"; sample = null; liveMode = ""; }
     note = errorCopy(e && e.code);
     res = demoFor(op, c, {text, base, pair, level:opts.level}); res.sourceIds = [];
   }
@@ -1020,7 +1062,11 @@ function demoFor(op, c, {text, base, pair, level}){
   }
 }
 function errorCopy(code){
-  return ({ not_granted:"Claude 사용을 허용하지 않아 예시 응답으로 바꿨어요", sampling_disabled:"이 계정에서 Claude를 쓸 수 없어 예시 응답으로 바꿨어요",
+  return ({ key_invalid:"Gemini API 키가 올바르지 않아 예시 응답을 보여 드려요. 저장소 시크릿 GEMINI_API_KEY를 확인해 주세요",
+    referrer_blocked:"Gemini 키의 웹사이트 제한에 이 주소가 없어 예시 응답을 보여 드려요. Google Cloud 키 설정에 이 Pages 주소를 추가해 주세요",
+    model_not_found:"Gemini 모델 이름을 찾지 못해 예시 응답을 보여 드려요. 저장소 변수 GEMINI_MODEL을 확인해 주세요",
+    network:"Gemini에 연결하지 못해 예시 응답을 보여 드려요. 인터넷 연결을 확인하고 다시 시도해 주세요",
+    not_granted:"Claude 사용을 허용하지 않아 예시 응답으로 바꿨어요", sampling_disabled:"이 계정에서 Claude를 쓸 수 없어 예시 응답으로 바꿨어요",
     rate_limited:"요청이 많아 잠시 막혔어요. 이번엔 예시 응답을 보여 드려요. 잠시 후 다시 시도해 주세요", session_expired:"로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요. 이번엔 예시 응답입니다",
     invalid_json:"응답 형식이 맞지 않아 예시 응답을 보여 드려요", invalid_shape:"응답 형식이 맞지 않아 예시 응답을 보여 드려요", refused:"이 요청에는 답하지 않아 예시 응답을 보여 드려요"
   })[code] || "응답을 받지 못해 예시 응답을 보여 드려요. 다시 시도해 주세요";
@@ -1147,7 +1193,7 @@ function pendingHTML(){
   if (!pending) return "";
   const sec = Math.floor((Date.now()-pending.start)/1000);
   return `<div class="msg ai" id="pendingRow"><div class="pending"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span>${pending.batch ? `[${esc(pending.batch)}] ` : ""}${esc(OP_LABEL[pending.op])} 생성 중 ·<span class="mono" id="elapsed">${sec}초</span>${aiMode==="claude"?" · Claude 응답은 보통 10~60초 걸려요":""}</span>
+    <span>${pending.batch ? `[${esc(pending.batch)}] ` : ""}${esc(OP_LABEL[pending.op])} 생성 중 ·<span class="mono" id="elapsed">${sec}초</span>${aiMode==="claude"?" · Claude 응답은 보통 10~60초 걸려요":aiMode==="gemini"?" · Gemini 응답은 보통 5~30초 걸려요":""}</span>
     <button class="btn sm" data-act="cancel">취소</button></div></div>`;
 }
 function renderPending(){ const el = $("#elapsed"); if (el && pending) el.textContent = Math.floor((Date.now()-pending.start)/1000) + "초"; }
@@ -1274,11 +1320,11 @@ function renderTools(c){
 }
 /* 응답 방식·저장 상태: Figma 화면에는 상태 줄이 없어 채팅 메뉴 아래쪽에 둔다 */
 function renderMode(){
-  $("#modeDot").classList.toggle("on", aiMode === "claude");
-  $("#modeBtn").textContent = aiMode === "claude" ? "응답: Claude" : "응답: 예시";
+  $("#modeDot").classList.toggle("on", aiMode !== "demo");
+  $("#modeBtn").textContent = aiMode !== "demo" ? "응답: " + AI_NAME[aiMode] : "응답: 예시";
   $("#modeBtn").hidden = !sample && aiMode === "demo" && !sampleReady;
   const st = chat().settings, bits = [...st.ages, st.gender].filter(Boolean);
-  $("#statusText").textContent = (aiMode === "claude" ? "Claude 연결됨" : "예시 응답 모드") + (bits.length ? " · " + bits.join(" · ") : "") + (storageOK ? "" : " · 저장 공간을 쓸 수 없어 이 탭에서만 유지돼요") + (refs.length ? ` · 참고 자료 ${refs.length}개` : "");
+  $("#statusText").textContent = (aiMode !== "demo" ? AI_NAME[aiMode] + " 연결됨" : "예시 응답 모드") + (bits.length ? " · " + bits.join(" · ") : "") + (storageOK ? "" : " · 저장 공간을 쓸 수 없어 이 탭에서만 유지돼요") + (refs.length ? ` · 참고 자료 ${refs.length}개` : "");
 }
 /* 진행 상황 안내는 토스트로 보여 준다(화면 낭독기에는 role=status로 전달) */
 function status(t){ toast(t); }
@@ -1464,7 +1510,7 @@ async function openPRD(i){
   $("#prdTitle").textContent = i.title;
   $("#prdText").value = prdTemplate(i, c);
   $("#prdDlg").showModal();
-  if (!(aiMode === "claude" && sample)){ $("#prdState").textContent = "기본 템플릿 초안이에요. 예시 응답 모드에서는 AI 초안을 만들지 않아요."; return; }
+  if (!(aiMode !== "demo" && sample)){ $("#prdState").textContent = "기본 템플릿 초안이에요. 예시 응답 모드에서는 AI 초안을 만들지 않아요."; return; }
   $("#prdState").textContent = "기본 템플릿을 먼저 열었어요. AI 초안을 만드는 중이에요. 편집을 시작하면 AI 초안이 와도 내용을 유지해요.";
   const ctl = new AbortController(); prdCtx.ctl = ctl; const my = prdCtx;
   const prompt = ["너는 제품 기획자다. 아래 아이디어로 한국어 PRD 초안을 Markdown으로 쓴다. 코드 블록 없이 Markdown 본문만 답한다.",
@@ -1552,7 +1598,7 @@ $("#newChatBtn").onclick = () => { const c = newChat(); S.chats.push(c); S.curre
 $("#saveIdeaBtn").onclick = () => { openDrawer(false); openSave(); };
 $("#backBtn").onclick = goBack;
 $("#prdBtn").onclick = () => openPRD(latestBase(chat()));
-$("#modeBtn").onclick = () => { if (aiMode === "claude") aiMode = "demo"; else if (sample) aiMode = "claude"; else { status("이 화면에서는 Claude를 쓸 수 없어 예시 응답만 가능해요."); } render(); };
+$("#modeBtn").onclick = () => { if (aiMode !== "demo") aiMode = "demo"; else if (sample && liveMode) aiMode = liveMode; else { status("이 화면에서는 AI를 쓸 수 없어 예시 응답만 가능해요."); } render(); };
 $("#jsonBtn").onclick = () => {
   const j = a2ui(chat()); if (!j) return;
   openExport({eyebrow:"A2UI v0.8", title:"응답 JSON", note:"마지막 응답을 A2UI 메시지(surfaceUpdate, beginRendering)로 만들었어요.", content:JSON.stringify(j, null, 2), filename:"ideamix-a2ui.json", saveLabel:"ideamix-a2ui.json 다운로드"});
@@ -1990,13 +2036,15 @@ async function drawPeers(){
 
 /* ---------- 런타임 기능 연결 ---------- */
 let sampleReady = false;
+// Pages 배포본에 Gemini 키가 들어 있으면 Gemini를 쓴다. 없을 때만 claude.ai 아티팩트의 Claude를 찾는다
+if (hasGemini){ sample = geminiSample; aiMode = liveMode = "gemini"; sampleReady = true; }
 const _render = render;
 render = function(){ _render(); syncPresence(); drawPeers(); drawLive(); };
 render();
 // 웹폰트가 늦게 도착하면 노드 줄바꿈을 다시 잰다
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mapT.key = ""; render(); });
 if (window.claude && typeof window.claude.use === "function"){
-  window.claude.use("sample").then(s => { sampleReady = true; if (s){ sample = s; aiMode = "claude"; } render(); }).catch(() => { sampleReady = true; render(); });
+  if (!hasGemini) window.claude.use("sample").then(s => { sampleReady = true; if (s){ sample = s; aiMode = liveMode = "claude"; } render(); }).catch(() => { sampleReady = true; render(); });
   window.claude.use("downloads").then(d => { downloads = d || null; }).catch(() => {});
 }
 })();
