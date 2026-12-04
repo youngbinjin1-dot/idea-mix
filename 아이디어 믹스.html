@@ -496,8 +496,7 @@ dialog::backdrop{background:rgba(11,35,53,.40)}
       <h1 class="brand-logo" id="welcomeTitle"><span class="sr">Imix · 아이디어 믹스</span></h1>
       <p>대화에서 나온 생각을 마인드맵으로 펼치고, 가능성 있는 아이디어를 발전시켜 보세요.</p>
       <div class="welcome-actions">
-        <button class="btn primary" type="button" id="welcomeNew">새 브레인스토밍</button>
-        <button class="btn m hair" type="button" id="welcomeContinue">예시 둘러보기</button>
+        <button class="btn primary" type="button" id="welcomeStart">시작하기</button>
       </div>
     </div>
   </div>
@@ -2165,15 +2164,11 @@ function startNewChat(configure = false){
 }
 $("#newChatBtn").onclick = () => startNewChat();
 
-function enterWorkspace(startNew){
+$("#welcomeStart").onclick = () => {
   $("#welcome").hidden = true;
   $("#app").hidden = false;
-  if (startNew){ startNewChat(true); return; }
-  render();
-  $("#menuBtn").focus();
-}
-$("#welcomeNew").onclick = () => enterWorkspace(true);
-$("#welcomeContinue").onclick = () => enterWorkspace(false);
+  startNewChat(true);
+};
 $("#saveIdeaBtn").onclick = () => { openDrawer(false); openSave(); };
 $("#prdBtn").onclick = () => openPRD(latestBase(chat()));
 $("#modeBtn").onclick = () => { if (aiMode !== "demo") aiMode = "demo"; else if (sample && liveMode) aiMode = liveMode; else { status("이 화면에서는 AI를 쓸 수 없어 예시 응답만 가능해요."); } render(); };
@@ -2191,20 +2186,21 @@ $("#sendForm").onsubmit = e => {
 
 function parseAddIdea(text){
   const polite = /[.!。]+$/;
-  const request = text.trim().replace(polite, "").match(/^(.*?)\s*(?:새로운\s*아이디어|새\s*아이디어)(?:으)?로\s*(?:올려\s*줘|추가해\s*줘|등록해\s*줘|만들어\s*줘|올려\s*주세요|추가해\s*주세요|등록해\s*주세요|만들어\s*주세요)(?:요)?$/);
+  const request = text.trim().replace(polite, "").match(/^(.*?)\s*(?:새로운\s*아이디어|새\s*아이디어)(\s*카드)?(?:으)?로\s*(?:올려\s*줘|추가해\s*줘|등록해\s*줘|만들어\s*줘|올려\s*주세요|추가해\s*주세요|등록해\s*주세요|만들어\s*주세요)(?:요)?$/);
   if (!request) return null;
   const subject = request[1].trim();
+  const direct = !!request[2];
   if (!subject || /^(?:(?:이|그|해당|선택한|고른)\s*(?:아이디어|안|것|거)(?:를|을)?|이걸|그걸)$/.test(subject)) return {selected:true};
   const quoted = subject.match(/^["“‘「『'](.+?)["”’」』'](?:\s*(?:을|를))?$/);
-  if (quoted) return quoted[1].trim() ? {title:quoted[1].trim()} : null;
-  if (/(?:을|를)$/.test(subject)) return {title:subject.slice(0, -1).trim()};
+  if (quoted) return quoted[1].trim() ? {title:quoted[1].trim(), direct} : null;
+  if (/(?:을|를)$/.test(subject)) return {title:subject.slice(0, -1).trim(), direct};
   return null;
 }
 
 function handleAddIdea(text, command){
   const c = chat();
   const selected = picks(c).map(idea).filter(i => i?.chatId === c.id && !i.hidden);
-  const exact = chatIdeas(c).filter(i => !i.hidden && i.title === command.title);
+  const exact = command.direct ? [] : chatIdeas(c).filter(i => !i.hidden && i.title === command.title);
   const base = command.selected ? selected.length === 1 ? selected[0] : null : exact.length === 1 ? exact[0] : null;
   chatOpen = true;
   if ((command.selected && !base) || exact.length > 1){
@@ -2776,12 +2772,7 @@ if (hasGemini){ sample = geminiSample; aiMode = liveMode = "gemini"; sampleReady
 loadNews();
 const _render = render;
 render = function(){
-  if (!$("#welcome").hidden){
-    const current = chat();
-    $("#welcomeContinue").textContent = current.example || current.title === "예시 · 고령층 디지털 격차"
-      ? "예시 둘러보기" : "이어서 작업하기";
-    return;
-  }
+  if (!$("#welcome").hidden) return;
   _render(); syncPresence(); drawPeers(); drawLive();
 };
 render();
