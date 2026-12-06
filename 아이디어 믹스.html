@@ -696,6 +696,11 @@ dialog::backdrop{background:color-mix(in srgb,var(--black) 40%,transparent)}
           <label class="sr" for="concretizeVersion">볼 버전</label>
           <select id="concretizeVersion"></select>
         </div>
+        <div class="concretize-control" id="concretizeNameRow" hidden>
+          <label class="flabel" for="concretizeName">버전 이름</label>
+          <input class="txt" id="concretizeName" maxlength="60" autocomplete="off">
+          <button class="btn" id="concretizeRename" type="button" hidden>이름 변경 저장</button>
+        </div>
         <div id="concretizeOriginal"></div>
       </section>
       <div class="concretize-controls">
@@ -838,6 +843,23 @@ dialog::backdrop{background:color-mix(in srgb,var(--black) 40%,transparent)}
   <footer><span class="note">Markdown으로 편집할 수 있어요. 다운로드는 마지막 편집 내용을 저장합니다.</span>
     <button class="btn" id="prdCopy">복사</button><button class="btn primary" id="prdSave">prd.md 다운로드</button></footer>
 </div></dialog>
+
+<dialog id="figJamScopeDlg" aria-labelledby="figJamScopeTitle"><form class="dlg" id="figJamScopeForm">
+  <header><div class="titles"><h2 id="figJamScopeTitle">FigJam 내보내기 범위</h2></div></header>
+  <div class="body">
+    <div>
+      <label><input type="radio" name="figJamScope" value="all" checked> 전체 마인드맵</label>
+      <label><input type="radio" name="figJamScope" value="custom"> 카드 직접 선택</label>
+    </div>
+    <fieldset id="figJamCards" hidden>
+      <legend>내보낼 카드</legend>
+      <p class="note">두 카드가 모두 선택된 연결선만 포함돼요.</p>
+      <div id="figJamCardList" style="display:grid;gap:6px"></div>
+    </fieldset>
+    <p id="figJamScopeError" class="note" role="status" hidden>내보낼 카드를 하나 이상 골라 주세요.</p>
+  </div>
+  <footer><button class="btn" type="button" data-close>취소</button><button class="btn primary" type="submit">내보내기</button></footer>
+</form></dialog>
 
 <dialog id="exportDlg" aria-labelledby="exportTitle"><div class="dlg">
   <header><div class="titles"><div class="eyebrow" id="exportEyebrow"></div><h2 id="exportTitle"></h2></div><button class="iconbtn" data-close aria-label="닫기"><svg aria-hidden="true" focusable="false" preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g><path d="M6 6L18 18M18 6L6 18" stroke-width="2" stroke-linecap="round" stroke="currentColor"/></g></svg></button></header>
@@ -2069,6 +2091,7 @@ function storeConcretizeVersion(base, version){
   base.versions = [...(base.versions || []), version];
 }
 let concretizeId = null;
+const concretizeVersionName = (version, index) => version?.name || `구체화 ${index + 1}`;
 function renderConcretizePreview(){
   const i = idea(concretizeId);
   if (!i) return;
@@ -2076,6 +2099,11 @@ function renderConcretizePreview(){
   const selected = $("#concretizeVersion").value;
   const isDraft = !!draft && draft.id === selected;
   const version = isDraft ? draft : (i.versions || []).find(v => v.id === selected);
+  const fallbackName = concretizeVersionName(version, isDraft ? (i.versions || []).length : (i.versions || []).indexOf(version));
+  $("#concretizeNameRow").hidden = !version;
+  $("#concretizeRename").hidden = !version || isDraft;
+  $("#concretizeName").value = version ? fallbackName : "";
+  $("#concretizeName").placeholder = version ? fallbackName : "";
   $("#concretizeSave").disabled = !isDraft;
   const content = version || i;
   $("#concretizeOriginal").innerHTML = `
@@ -2087,13 +2115,28 @@ function renderConcretizePreview(){
 function refreshConcretizeVersions(i, selected = ""){
   const picker = $("#concretizeVersion");
   picker.replaceChildren(new Option("원본", ""));
-  (i.versions || []).forEach((version, index) => picker.add(new Option(`구체화 ${index + 1}`, version.id)));
+  (i.versions || []).forEach((version, index) => picker.add(new Option(concretizeVersionName(version, index), version.id)));
   const draft = concretizeDrafts.get(i.id)?.version;
   if (draft) picker.add(new Option("저장 전 구체화", draft.id));
   picker.value = draft?.id === selected || (i.versions || []).some(v => v.id === selected) ? selected : "";
   renderConcretizePreview();
 }
 $("#concretizeVersion").onchange = renderConcretizePreview;
+$("#concretizeRename").onclick = () => {
+  const i = idea(concretizeId), id = $("#concretizeVersion").value;
+  const index = i?.versions?.findIndex(v => v.id === id) ?? -1;
+  if (i?.chatId !== chat().id || index < 0) return;
+  const version = i.versions[index];
+  version.name = $("#concretizeName").value.trim().slice(0, 60) || concretizeVersionName(null, index);
+  save();
+  refreshConcretizeVersions(i, id);
+  status(storageOK ? "버전 이름을 변경했어요." : "이 탭에서 버전 이름을 변경했어요.");
+};
+$("#concretizeName").onkeydown = e => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  e.preventDefault();
+  ($("#concretizeRename").hidden ? $("#concretizeSave") : $("#concretizeRename")).click();
+};
 function openConcretize(id, versionId){
   const i = idea(id);
   if (!i || i.chatId !== chat().id) return;
@@ -2131,6 +2174,7 @@ $("#concretizeSave").onclick = () => {
   const base = idea(concretizeId), c = chat();
   const draft = concretizeDrafts.get(concretizeId);
   if (!base || base.chatId !== c.id || !draft || $("#concretizeVersion").value !== draft.version.id) return;
+  draft.version.name = $("#concretizeName").value.trim().slice(0, 60) || concretizeVersionName(null, (base.versions || []).length);
   storeConcretizeVersion(base, draft.version);
   concretizeDrafts.delete(base.id);
   const message = c.messages.find(m => m.id === draft.messageId);
@@ -2334,17 +2378,69 @@ function openExport({eyebrow, title, note, content, filename, saveLabel}){
   exportFile = {name:filename, data:content};
   $("#exportDlg").showModal();
 }
-function mermaid(c){
-  const ideas = chatIdeas(c);
+function mermaid({cards,links}){
   const q = s => String(s).replace(/"/g,"'").replace(/[\[\]{}<>]/g," ");
-  const topics = mainTopics(c);
-  const lines = ["flowchart LR", ...topics.map((topic,index) => `  ${rootId(index)}(("${q(topic)}"))`)];
-  const ideaIds = new Set(ideas.map(i => i.id));
-  const ids = {}; ideas.forEach((i,k) => ids[i.id] = "n" + (k+1));
-  ideas.forEach(i => lines.push(`  ${ids[i.id]}["${q(i.title)}"]`));
-  ideas.forEach(i => { const parent = mapParent(i, ideaIds, topics); const p = ids[parent] || parent; lines.push(`  ${p} -->${i.operation!=="suggest"&&i.operation!=="manual"?`|${OP_LABEL[i.operation]}|`:""} ${ids[i.id]}`); });
+  const ids = new Map(cards.map((card,index) => [card.id, `n${index + 1}`]));
+  const lines = ["flowchart LR", ...cards.map(card => {
+    const name = q(card.title), id = ids.get(card.id);
+    return card.kind === "topic" ? `  ${id}(("${name}"))` : `  ${id}["${name}"]`;
+  })];
+  links.forEach(({from,to,label}) => lines.push(`  ${ids.get(from)} -->${label ? `|${label}|` : ""} ${ids.get(to)}`));
   return lines.join("\n");
 }
+
+function figJamGraph(c){
+  const topics = mainTopics(c), ideas = chatIdeas(c), ids = new Set(ideas.map(i => i.id));
+  const nodes = new Map([...document.querySelectorAll("#mapwrap [data-map-id]")].map(n =>
+    [n.dataset.mapId, {x:Number(n.dataset.x), y:Number(n.dataset.y)}]));
+  const cards = [
+    ...topics.map((title,index) => ({id:rootId(index),title,kind:"topic"})),
+    ...ideas.map(i => ({id:i.id,title:i.title,kind:i.versions?.length || i.operation === "concretize" ? "refined" : "idea"}))
+  ].map(card => ({...card,...nodes.get(card.id)}));
+  const links = ideas.flatMap(i => [
+    {from:mapParent(i, ids, topics),to:i.id,label:["suggest","manual"].includes(i.operation) ? "" : OP_LABEL[i.operation]},
+    ...(i.operation === "mix" && ids.has(i.mixWith) && i.mixWith !== mapParent(i, ids, topics)
+      ? [{from:i.mixWith,to:i.id,label:OP_LABEL.mix}] : [])
+  ]);
+  return {cards,links};
+}
+
+let figJamScopeGraph = null;
+const figJamScopeForm = $("#figJamScopeForm");
+function openFigJamScope(c){
+  figJamScopeGraph = figJamGraph(c);
+  const chosen = new Set(picks(c));
+  const root = mainTopics(c).indexOf(c.rootSelected);
+  if (root >= 0) chosen.add(rootId(root));
+  $("#figJamCardList").innerHTML = figJamScopeGraph.cards.map(card => `<label>
+    <input type="checkbox" name="figJamCard" value="${esc(card.id)}" ${chosen.has(card.id) ? "checked" : ""}>
+    ${card.kind === "topic" ? "주제 · " : ""}${esc(card.title)}</label>`).join("");
+  figJamScopeForm.reset();
+  $("#figJamCards").hidden = true;
+  $("#figJamScopeError").hidden = true;
+  $("#figJamScopeDlg").showModal();
+}
+figJamScopeForm.onchange = () => {
+  $("#figJamCards").hidden = figJamScopeForm.elements.figJamScope.value === "all";
+  $("#figJamScopeError").hidden = true;
+};
+figJamScopeForm.onsubmit = e => {
+  e.preventDefault();
+  if (!figJamScopeGraph) return;
+  const data = new FormData(figJamScopeForm);
+  let {cards,links} = figJamScopeGraph;
+  if (data.get("figJamScope") === "custom"){
+    const chosen = new Set(data.getAll("figJamCard"));
+    cards = cards.filter(card => chosen.has(card.id));
+    links = links.filter(link => chosen.has(link.from) && chosen.has(link.to));
+  }
+  if (!cards.length){ $("#figJamScopeError").hidden = false; return; }
+  $("#figJamScopeDlg").close();
+  if (sendFigJamMap({cards,links})) return;
+  openExport({eyebrow:"FigJam 내보내기",title:"마인드맵 Mermaid 코드",
+    note:"직접 내보내려면 FigJam에서 <b>Imix 보드 연결</b> 플러그인을 열고 그 안에서 내보내기를 실행하세요. 아래 코드를 복사해 수동으로 가져올 수도 있어요.",
+    content:mermaid({cards,links}),filename:"ideamix-mindmap.txt",saveLabel:"코드 파일 다운로드"});
+};
 
 const figJamConnection = new URLSearchParams(location.hash.slice(1)).get("imix-figjam");
 let figJamReady = false, figJamRequest = null;
@@ -2359,21 +2455,10 @@ if (figJamConnection && window.parent !== window){
     status(msg.ok ? "현재 FigJam 보드에 마인드맵을 만들었어요." : "FigJam에 만들지 못했어요. 플러그인 메시지를 확인해 주세요.");
   });
 }
-function sendFigJamMap(c){
+function sendFigJamMap({cards,links}){
   if (!figJamConnection || window.parent === window) return false;
   if (!figJamReady){ status("FigJam 연결을 기다리는 중이에요."); return true; }
   if (figJamRequest) return true;
-  const topics = mainTopics(c), ideas = chatIdeas(c), ids = new Set(ideas.map(i => i.id));
-  const nodes = new Map([...document.querySelectorAll("#mapwrap [data-map-id]")].map(n =>
-    [n.dataset.mapId, {x:Number(n.dataset.x), y:Number(n.dataset.y)}]));
-  const cards = [
-    ...topics.map((title,index) => ({id:rootId(index),title,kind:"topic"})),
-    ...ideas.map(i => ({id:i.id,title:i.title,kind:i.versions?.length || i.operation === "concretize" ? "refined" : "idea"}))
-  ].map(card => ({...card,...nodes.get(card.id)}));
-  const links = ideas.flatMap(i => [
-    {from:mapParent(i, ids, topics),to:i.id},
-    ...(i.operation === "mix" && ids.has(i.mixWith) ? [{from:i.mixWith,to:i.id}] : [])
-  ]);
   const request = figJamRequest = uid("figjam");
   $("#figjamBtn").disabled = true;
   window.parent.postMessage({type:"imix:figjam-export",connection:figJamConnection,request,cards,links},"*");
@@ -2744,7 +2829,7 @@ document.addEventListener("click", e => {
     case "pintip": pinTip(id); break;
     case "unpin": unpinTip(id); break;
     case "editidea": openEdit(id); break;
-    case "figjam": if (sendFigJamMap(c)) break; openExport({eyebrow:"FigJam 내보내기", title:"마인드맵 Mermaid 코드", note:"직접 내보내려면 FigJam의 Imix 보드 연결 플러그인 안에서 실행하세요. 수동으로 옮기려면 코드를 복사하거나 파일로 받은 뒤, FigJam에서 <b>Idea Mix Mermaid Import</b> 플러그인을 열고 붙여 넣으면 편집 가능한 도형과 연결선으로 가져와요. 파일은 <span class=\"mono\">.mmd</span> 대신 <span class=\"mono\">.txt</span>로 저장돼요.", content:mermaid(c), filename:"ideamix-mindmap.txt", saveLabel:"코드 파일 다운로드"}); break;
+    case "figjam": openFigJamScope(c); break;
     case "cancel": if (pending) pending.ctl.abort(); break;
     case "zoomin": case "zoomout": { const w = $("#mapwrap"); zoomAt(el.dataset.act === "zoomin" ? 1.25 : 0.8, w.clientWidth / 2, w.clientHeight / 2); break; }
     case "zoomfit": fitMap(); break;
@@ -3230,7 +3315,7 @@ function normIdea(v, id, chatId, includeVersions = true){
     sources:(Array.isArray(v.sources) ? v.sources : []).slice(0,5).map(s => ({id:str(s && s.id, 8), title:str(s && s.title, 160), excerpt:str(s && s.excerpt, 200), url:str(s && s.url, 500)})),
     ...(includeVersions && Array.isArray(v.versions) ? {versions:v.versions.filter(item => item && typeof item.id === "string").map(item => {
       const {title, concept, fit, problem, cause, recipe, sources, createdAt} = normIdea(item, item.id, chatId, false);
-      return {id:str(item.id, 40), title, concept, fit, problem, cause, recipe, sources, createdAt, request:str(item.request, 1000)};
+      return {id:str(item.id, 40), name:str(item.name, 60), title, concept, fit, problem, cause, recipe, sources, createdAt, request:str(item.request, 1000)};
     })} : {}),
     hidden:!!v.hidden, createdAt:typeof v.createdAt === "number" ? v.createdAt : Date.now()};
 }
