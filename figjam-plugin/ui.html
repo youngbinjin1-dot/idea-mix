@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Imix 보드 연결</title>
+<style>
+  html { height: 100%; }
+  body { margin: 0; height: 100%; display: grid; grid-template-rows: auto 1fr; background: #fff; color: #1c1c1e; font: 13px system-ui, sans-serif; }
+  #status { margin: 0; padding: 10px 14px; background: #c6d8e6; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+<p id="status" role="status">Imix에서 내보내기 → FigJam 내보내기를 누르면 현재 보드에 다이어그램이 생겨요.</p>
+<iframe id="imix" title="Imix"></iframe>
+<script>
+  const app = new URL("https://youngbinjin1-dot.github.io/idea-mix/");
+  const connection = [...crypto.getRandomValues(new Uint32Array(4))].map(n => n.toString(16)).join("-");
+  app.hash = new URLSearchParams({"imix-figjam":connection}).toString();
+  const frame = document.querySelector("#imix");
+  const info = document.querySelector("#status");
+  let pending = null;
+  function sendApp(message){
+    frame.contentWindow.postMessage({...message,connection}, app.origin);
+  }
+  frame.addEventListener("load", () => sendApp({type:"imix:figjam-ready"}));
+  window.addEventListener("message", event => {
+    const msg = event.data;
+    if (event.source === frame.contentWindow && event.origin === app.origin){
+      if (msg?.type !== "imix:figjam-export" || msg.connection !== connection || typeof msg.request !== "string") return;
+      if (pending){
+        sendApp({type:"imix:figjam-result",request:msg.request,ok:false});
+        return;
+      }
+      pending = msg.request;
+      info.textContent = "현재 보드에 다이어그램을 만드는 중이에요…";
+      parent.postMessage({pluginMessage:{type:"export",request:pending,cards:msg.cards,links:msg.links}}, "*");
+      return;
+    }
+    if (event.source !== parent) return;
+    const result = msg?.pluginMessage;
+    if (result?.type !== "result" || !pending || result.request !== pending) return;
+    pending = null;
+    info.textContent = result.message;
+    sendApp({type:"imix:figjam-result",request:result.request,ok:result.ok});
+  });
+  frame.src = app.href;
+</script>

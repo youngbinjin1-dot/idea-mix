@@ -1,0 +1,12 @@
+{
+  "name": "Imix 보드 연결",
+  "id": "REPLACE_WITH_FIGMA_PLUGIN_ID",
+  "api": "1.0.0",
+  "editorType": ["figjam"],
+  "documentAccess": "dynamic-page",
+  "main": "code.js",
+  "ui": "ui.html",
+  "networkAccess": {
+    "allowedDomains": ["https://youngbinjin1-dot.github.io"]
+  }
+}

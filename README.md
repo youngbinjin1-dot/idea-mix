@@ -4,6 +4,17 @@
 
 데스크톱 브레인스토밍 웹앱. 화면은 `아이디어 믹스.html` 한 파일이고, 요구사항은 [`아이디어 믹스_prd.md`](아이디어%20믹스_prd.md)에 있다.
 
+## FigJam 바로 내보내기
+
+FigJam용 개발 플러그인 소스는 [figjam-plugin](figjam-plugin)에 있다.
+
+1. 최신 HTML을 GitHub Pages에 배포한다. 플러그인은 `https://youngbinjin1-dot.github.io/idea-mix/`를 불러온다.
+2. Figma 데스크톱의 **Plugins → Development → New Plugin**에서 FigJam용 플러그인을 만들고, 발급된 ID를 이 저장소의 [manifest.json](figjam-plugin/manifest.json)에서 `REPLACE_WITH_FIGMA_PLUGIN_ID` 대신 넣는다.
+3. FigJam 보드에서 **Plugins → Development → Import plugin from manifest**로 그 매니페스트를 등록하고 **Imix 보드 연결**을 실행한다.
+4. 플러그인 안의 Imix에서 채팅을 열어 **내보내기 → FigJam 내보내기**를 누른다. 현재 페이지에 편집 가능한 도형과 연결선이 생성된다.
+
+독립 브라우저에서 여는 Imix는 Mermaid 내보내기를 제공한다. 플러그인 안에서 열리는 Imix와 브라우저 탭은 브라우저의 저장소 정책에 따라 채팅을 공유하지 않을 수 있다.
+
 ## Gemini 연결 (GitHub Pages)
 
 `main`에 푸시하면 `Deploy Pages` 워크플로가 저장소 시크릿의 Gemini 키를 HTML에 넣어 Pages에 배포한다. 저장소의 HTML 원본에는 키가 없다.
